@@ -667,7 +667,7 @@ async function doUiState() {
   let model = null;
   try { const { p, m } = activeProvider(state); if (isUsable(p)) model = { provider: p.name, model: m, providerId: p.id }; } catch { /* none */ }
   const models = state.providers.filter(isUsable).flatMap((p) => (p.models || []).map((m) => ({ providerId: p.id, provider: p.name, model: m })));
-  const pick = ["theme", "font", "titleFont", "textSize", "width", "justify", "density", "darkStyle", "palette", "skin", "layer", "order", "scoring", "hnUser", "learning", "fx", "linkTarget", "threadView", "threadSort", "collapseTossed", "readingLog", "previews", "previewImages", "quoteColours"];
+  const pick = ["theme", "font", "titleFont", "textSize", "width", "justify", "density", "darkStyle", "palette", "scrollFade", "bionic", "bionicStrength", "skin", "layer", "order", "scoring", "hnUser", "learning", "fx", "linkTarget", "threadView", "threadSort", "collapseTossed", "readingLog", "previews", "previewImages", "quoteColours"];
   return { focus, updated, ...Object.fromEntries(pick.map((k) => [k, s[k]])), previewAllowed: await canPreview(), usage: await todayUsage(), model, models };
 }
 
@@ -744,7 +744,7 @@ const handlers = {
   "log-clear": async () => { await bigSet("readingLog", []); await bigSet("opened", emptyOpened()); await bigSet("impressions", {}, { now: true }); return { ok: true }; },
   "log-count": async () => ({ opened: (await bigGet("readingLog", [])).length, seen: Object.keys(await bigGet("impressions", {})).length }),
   "set-ui": async ({ patch }) => {
-    const allowed = Object.fromEntries(Object.entries(patch || {}).filter(([k]) => ["theme", "layer", "order", "active", "threadView", "threadSort", "collapseTossed", "linkTarget"].includes(k)));
+    const allowed = Object.fromEntries(Object.entries(patch || {}).filter(([k]) => ["theme", "layer", "order", "active", "threadView", "threadSort", "collapseTossed", "linkTarget", "bionic"].includes(k)));
     if (patch?.pages) {
       const { settings = {} } = await api.storage.local.get("settings");
       allowed.scoring = { ...SCORING_DEFAULTS, ...(settings.scoring || {}), pages: Math.max(1, Math.min(6, Number(patch.pages) || 5)) };

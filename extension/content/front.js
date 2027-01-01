@@ -254,6 +254,7 @@
   // ---- list, chips and panels ----
   const RANK = { keep: 0, stretch: 1, maybe: 2, toss: 3 };
   // Every redraw goes through here, so every change moves the same way.
+  const past = H.trackPast?.(list, location.pathname, ui.scrollFade !== false);
   const draw = () => (H.flow ? H.flow(list, render) : render());
   let sifting = false;
   function render() {
@@ -286,6 +287,7 @@
     else if (out.length && faded.length) out.push(fading(faded, "below"));
     list.replaceChildren(...(out.length ? out : [h("div", { class: "h-note" }, only ? "No matches in the open buckets. Clear Focus or enable more buckets." : "Nothing in the buckets you chose. Switch on Maybe or Toss above.")]));
     H.pvSweep();
+    if (!sifting) past?.sweep();
     const LABEL = { keep: "Keep", stretch: "Discover", maybe: "Maybe", toss: "Toss" };
     chips.replaceChildren(...["stretch", "keep", "maybe", "toss"].map((b) => {
       const c = h("button", { class: `h-chip ${b}`, type: "button", "aria-pressed": String(show[b]) }, `${LABEL[b]} ${counts[b]}`);

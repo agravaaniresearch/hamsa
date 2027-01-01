@@ -48,3 +48,14 @@ test("Discover rewards deep first-hand evidence with an auditable total", () => 
   assert.equal(report.verdict.bucket, "stretch");
   assert.equal(report.verdict.total, report.verdict.reasons.reduce((n, r) => n + r.points, 0));
 });
+
+test("a maker is recognised by what they say of themselves, not by the word alone", async () => {
+  const { prune } = await import("../extension/lib/prune.js");
+  const say = (text) => {
+    const c = { id: 1, path: "1", parent_path: null, depth: 0, author: "a", text, links: [], has_code: false, downvotes: 0, status: "ok", paragraphs: [text], subtree_size: 1 };
+    prune({ story: { title: "t", author: "b" }, comments: [c] }, {}, null);
+    return !!c.insider;
+  };
+  for (const t of ["Author of the chromium-fdroid repo here\n\nAhh yes, intentional.", "I'm the maintainer of this.", "Nice. One of the developers here, happy to answer."]) assert.ok(say(t), t);
+  for (const t of ["The author is wrong here because of costs.", "Developer tools here are poor.", "I am a developer and I like it."]) assert.ok(!say(t), t);
+});

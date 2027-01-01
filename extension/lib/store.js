@@ -45,6 +45,9 @@ export const DEFAULT_SETTINGS = {
   width: "normal",         // narrow | normal | wide | full
   justify: false,
   density: "comfortable",  // comfortable | compact
+  scrollFade: true,        // stories and comments you have scrolled past fade
+  bionic: false,           // comments: bold the first part of each word
+  bionicStrength: "3",     // 1 (light) to 5 (strong)
   palette: "lotus",        // lotus | banyan | marigold
   darkStyle: "warm",       // warm | neutral | black
   syncFirefox: false,      // keep settings, likes and blocklist in step through Firefox Sync

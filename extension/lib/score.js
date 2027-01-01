@@ -270,7 +270,7 @@ export function favSimilar(fav, title) {
 
 // ---- comments (thread page) ----
 // ctx: { scoring, hasGraph, story: { tags, score, terms } | null, parentTagPoints, karma }
-const ON_TOPIC = new Set(["tag", "near", "context", "inherit"]);
+const ON_TOPIC = new Set(["tag", "near", "context", "inherit", "insider"]);
 const fmtK = (k) => (k >= 1000 ? `${(k / 1000).toFixed(k >= 10000 ? 0 : 1)}k` : String(k));
 
 // Only an above-neutral position can add relevance. A solitary reply earns no bonus.
@@ -295,6 +295,7 @@ export function scoreComment(c, { scoring = SCORING_DEFAULTS, hasGraph = false, 
   if (c.evidence?.number) { ev.push("number"); evPts += 0.05; }
   if (c.evidence?.code) { ev.push("code"); evPts += 0.08; }
   if (ev.length) reasons.push({ kind: "evidence", label: `Carries evidence: ${ev.join(", ")}`, points: r2(Math.min(0.15, evPts)) });
+  if (c.insider) reasons.push({ kind: "insider", label: "Speaks as an author, maintainer or founder (their own claim)", points: 0.25 });
   if (c.rebuttal) reasons.push({ kind: "rebuttal", label: "Rebuttal: disagrees with its parent and adds a fact", points: 0.15 });
   if (positionBonus(c)) reasons.push({ kind: "hn", label: positionLabel(c), points: r2(0.06 * positionBonus(c)) });
   const k = karma && c.author ? karma[c.author] : null;

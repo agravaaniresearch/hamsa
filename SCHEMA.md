@@ -106,6 +106,7 @@ A story takes the points of its furthest-along topic only. At one upvote a day t
 | `tag`, `near` | as for stories, from the comment-level tag graph | 0.5 x tag weight x activation |
 | `evidence` | Carries evidence: link (0.08), number (0.05), code (0.08) | capped at 0.15 |
 | `rebuttal` | Rebuttal: disagrees with its parent and adds a fact | 0.15 |
+| `insider` | Speaks as an author, maintainer or founder ("Author of the X repo here"); their own claim, unverified. Counts as on-topic | 0.25 |
 | `context` | On the thread's topic: the story fires your tags and the comment shares a word of its title or text | 0.15 x the story's own score |
 | `inherit` | Continues a relevant comment (its parent fired your tags) | min(0.12, 0.3 x the parent's tag points) |
 | `hn` | Above the midpoint among live siblings | 0.06 x position bonus |

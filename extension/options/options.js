@@ -58,7 +58,7 @@ function initAppearance() {
 
 // ---- reading ----
 const FAMILY = { system: "system-ui, sans-serif", inter: '"Hamsa Inter", sans-serif', "source-sans": '"Hamsa Source Sans", sans-serif', "plex-sans": '"Hamsa Plex Sans", sans-serif', literata: '"Hamsa Literata", serif', "source-serif": '"Hamsa Source Serif", serif', atkinson: '"Hamsa Atkinson", sans-serif', "plex-mono": '"Hamsa Plex Mono", monospace' };
-const BOOL = new Set(["justify", "skin", "karma"]);
+const BOOL = new Set(["justify", "skin", "karma", "scrollFade", "bionic"]);
 function initReading() {
   const s = state.settings;
   const sample = () => {
@@ -67,7 +67,7 @@ function initReading() {
       h("span", { style: `font-family:${FAMILY[$("font").value]}` }, "Recall dropped on gene symbol aliases, so we added an alias table before ranking and the gap closed. This is the text font at your chosen size."));
     el.style.textAlign = $("justify").value === "on" ? "justify" : "left";
   };
-  for (const key of ["font", "titleFont", "textSize", "width", "justify", "density", "darkStyle", "palette", "skin", "linkTarget", "karma"]) {
+  for (const key of ["font", "titleFont", "textSize", "width", "justify", "density", "darkStyle", "palette", "scrollFade", "bionic", "bionicStrength", "skin", "linkTarget", "karma"]) {
     const el = $(key);
     el.value = BOOL.has(key) ? (s[key] === false || (key === "justify" && !s[key]) ? "off" : "on") : s[key];
     el.addEventListener("change", async () => {

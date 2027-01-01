@@ -379,6 +379,24 @@
     if (b) { b.textContent = now ? "+" : "−"; b.setAttribute("aria-expanded", String(!now)); }
   }
 
+  // A parent in full, above the reply that answers it, with a way one step further up.
+  function parentBox(p) {
+    const text = h("div", { class: "h-cbody" }, body(p));
+    if (ui.bionic) H.bionic?.(text, Number(ui.bionicStrength));
+    const g = p.v.parent ? byPath.get(p.v.parent) : null;
+    const box = h("div", { class: "h-parent", style: qvar(whoOf(p)) },
+      h("div", { class: "h-row" }, h("span", { class: "h-q-who" }, `@${whoOf(p)}`), h("span", { class: "h-note" }, p.row.querySelector(".age")?.textContent?.trim() || ""),
+        p.v.bucket === "removed" ? h("span", { class: "h-note" }, `filtered out: ${RULES[p.v.rule]?.toLowerCase() || p.v.rule}`) : null),
+      text);
+    const wrap = h("div", { class: "h-parents" }, box);
+    if (g) {
+      const more = h("button", { type: "button", class: "h-up" }, `↑ It answers @${whoOf(g)}`);
+      more.addEventListener("click", () => more.replaceWith(parentBox(g)));
+      wrap.prepend(more);
+    }
+    return wrap;
+  }
+
   function card(r, mode, opts = {}) {
     const v = r.v;
     const who = whoOf(r);
@@ -392,6 +410,7 @@
     const flags = [
       v.rebuttal ? h("span", { class: "h-flag" }, opts.rebut ? `rebuts @${whoOf(opts.replyTo)}` : "rebuttal, protected") : null,
       v.answered && !v.rebuttal ? h("span", { class: "h-flag plain" }, "answered by a rebuttal") : null,
+      (v.reasons || []).some((x) => x.kind === "insider") ? h("span", { class: "h-flag insider", title: "Their own claim, not verified" }, "speaks as its maker") : null,
       v.stretch ? h("span", { class: "h-flag stretch" }, "discover: outside your tags") : null,
       v.rule && v.bucket !== "removed" ? h("span", { class: "h-flag plain" }, `not sent: ${RULES[v.rule]?.toLowerCase() || v.rule}`) : null,
       v.bucket === "removed" ? h("span", { class: "h-flag plain" }, `removed: ${RULES[v.rule]?.toLowerCase() || v.rule}`) : null,
@@ -400,15 +419,22 @@
       isNew(r) ? h("span", { class: "h-flag new" }, "new since your last visit") : null,
     ];
     const reply = r.row.querySelector('a[href^="reply?"]')?.getAttribute("href") || `reply?id=${r.id}&goto=${encodeURIComponent(`item?id=${id}#${r.id}`)}`;
-    // In the survivors view a reply says what it answers, and can show it.
+    // A reply says what it answers, and can open it in full, then the one above that, up to the top.
     let replyTo = null;
-    if (opts.flat && opts.replyTo && !opts.rebut) {
-      const p = opts.replyTo;
-      const quote = h("div", { class: "h-quote", hidden: true }, clip(textOf(p), 400));
-      const b = h("button", { type: "button" }, "show");
-      b.addEventListener("click", () => { quote.hidden = !quote.hidden; b.textContent = quote.hidden ? "show" : "hide"; });
-      replyTo = [h("div", { class: "h-replyto", style: qvar(whoOf(p)) }, h("span", { class: "h-q-who" }, `↳ @${whoOf(p)}`), h("span", {}, clip(textOf(p), 90)), b), quote];
-      quote.setAttribute("style", qvar(whoOf(p)));
+    const answers = opts.flat ? (opts.rebut ? null : opts.replyTo) : v.parent && byPath.get(v.parent);
+    if (answers) {
+      const p = answers;
+      const ups = h("div", { class: "h-ups", hidden: true });
+      const line = h("span", { class: "h-clip" }, clip(textOf(p), 140));
+      const b = h("button", { type: "button", class: "h-up", "aria-expanded": "false" }, "Expand parent");
+      b.addEventListener("click", () => {
+        if (!ups.firstChild) ups.append(parentBox(p));
+        ups.hidden = !ups.hidden;
+        line.hidden = !ups.hidden;
+        b.textContent = ups.hidden ? "Expand parent" : "Hide parent";
+        b.setAttribute("aria-expanded", String(!ups.hidden));
+      });
+      replyTo = [h("div", { class: "h-replyto", style: qvar(whoOf(p)) }, h("span", { class: "h-q-who" }, `↳ @${whoOf(p)}`), line, b), ups];
     }
     const dups = (v.dups || []).map((x) => byId.get(x)).filter(Boolean);
     const dupBox = dups.length && openDups.has(r.id) ? h("div", { class: "h-dups" }, dups.map((d) => card(d, "removed", { flat: true }))) : null;
@@ -418,7 +444,7 @@
     const indent = opts.flat ? 0 : Math.min(v.depth, 8) * 20;
     const sk = strandOf.get(subOf(r))?.kind;
     const cls = ["h-c", sk && sk !== "other" ? `k-${sk}` : "", v.stretch ? "h-cdisc" : "", !opts.flat && v.depth ? "h-indent" : "", opts.rebut ? "h-rebut" : "", mode === "context" ? "h-context" : "", mode === "removed" || v.bucket === "removed" ? "h-removed" : "", isShut ? "h-collapsed" : ""].join(" ");
-    const el = h("div", { class: cls, id: `hamsa-c-${r.id}`, "data-cid": String(r.id), style: `margin-left:${indent}px;padding-left:${!opts.flat && v.depth ? 10 : opts.rebut ? 10 : 0}px` },
+    const el = h("div", { class: cls, "data-k": `c${r.id}`, id: `hamsa-c-${r.id}`, "data-cid": String(r.id), style: `margin-left:${indent}px;padding-left:${!opts.flat && v.depth ? 10 : opts.rebut ? 10 : 0}px` },
       h("div", { class: matches(r) ? "h-card h-focus-match" : "h-card" },
         h("div", { class: "h-chead" },
           h("div", { class: "who" }, tog, voteBtn(r.row.querySelector(`a#up_${r.id}`)), h("a", { class: "h-who", href: `user?id=${encodeURIComponent(who)}`, style: qvar(who) }, h("strong", {}, who)), who === data.author ? h("span", { class: "h-op" }, "OP") : null, h("span", { class: "when" }, age), flags),
@@ -602,12 +628,17 @@
       h("div", {}, c.excerpt),
       h("a", { href: `item?id=${c.id}` }, "Open the comment"))) : h("div", { class: "h-note" }, "Nothing on this strand's words came close enough in earlier HN comments."));
   }
+  const past = H.trackPast?.(list, String(id), ui.scrollFade !== false);
+  async function setBionic(on) { ui.bionic = on; draw(); H.toast(on ? "Bionic reading on" : "Bionic reading off"); await H.send({ type: "set-ui", patch: { bionic: on } }).catch(() => {}); }
   function draw() {
     drawFocus();
     drawSubs();
     drawStrip();
-    list.replaceChildren(...(reading() ? readerList() : view === "survivors" ? survivorsList() : treeList()));
+    const paint = () => list.replaceChildren(...(reading() ? readerList() : view === "survivors" ? survivorsList() : treeList()));
+    if (H.flow && list.firstChild) H.flow(list, paint); else paint();
     H.pvSweep();
+    past?.sweep();
+    H.bionicSweep?.(list, ui.bionic ? Number(ui.bionicStrength) : 0);
     const counts = { keep: 0, stretch: 0, maybe: 0, toss: 0, removed: 0 };
     for (const r of rows) counts[r.v.bucket]++;
     const label = { keep: "Keep", stretch: "Discover", maybe: "Maybe", toss: "Below floor", removed: "Removed" };
@@ -628,8 +659,9 @@
     controls.replaceChildren(seg, view === "survivors" ? sortSel : tossBtn,
       h("button", { class: "h-btn ghost", type: "button", onclick: () => all(true) }, "Collapse all"),
       h("button", { class: "h-btn ghost", type: "button", onclick: () => all(false) }, "Expand all"),
+      h("button", { class: "h-btn", type: "button", "aria-pressed": String(!!ui.bionic), title: "Bold the first part of each word (b)", onclick: () => setBionic(!ui.bionic) }, "Bionic reading"),
       h("span", { class: "h-grow" }),
-      h("span", { class: "h-keys" }, h("kbd", {}, "j"), " ", h("kbd", {}, "k"), " move · ", h("kbd", {}, "c"), " collapse · ", h("kbd", {}, "["), " ", h("kbd", {}, "]"), " strands"));
+      h("span", { class: "h-keys" }, h("kbd", {}, "j"), " ", h("kbd", {}, "k"), " move · ", h("kbd", {}, "c"), " collapse · ", h("kbd", {}, "p"), " parent · ", h("kbd", {}, "b"), " bionic · ", h("kbd", {}, "["), " ", h("kbd", {}, "]"), " strands"));
   }
 
   // j / k move between comments, c collapses the current one. Ignored while typing.
@@ -643,9 +675,12 @@
       const i = Math.max(0, order.indexOf(topic));
       return openStrand(order[(i + (e.key === "]" ? 1 : order.length - 1)) % order.length]);
     }
-    const cards = [...list.querySelectorAll(":scope > .h-c")];
-    if (!cards.length || !["j", "k", "c"].includes(e.key)) return;
+    if (e.key === "b") { e.preventDefault(); return setBionic(!ui.bionic); }
+    const cards = [...list.querySelectorAll(":scope > .h-c:not(.h-ghost)")];
+    if (!cards.length || !["j", "k", "c", "p"].includes(e.key)) return;
     e.preventDefault();
+    // p opens the parent, then the parent above it, one press at a time.
+    if (e.key === "p") { const el = cards[cursor]; (el?.querySelector(".h-ups:not([hidden]) .h-up") || el?.querySelector(".h-replyto .h-up"))?.click(); return; }
     if (e.key === "c") { const el = cards[cursor]; const r = el && byId.get(Number(el.dataset.cid)); if (r) toggle(r, el); return; }
     cards[cursor]?.classList.remove("h-current");
     cards[cursor]?.removeAttribute("aria-current");

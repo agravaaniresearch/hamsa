@@ -12,6 +12,9 @@ const hasNumber = (s) => /\d{2,}|\d+\s?%|[$€£₹]\s?\d/.test(s);
 const DISAGREE_START = /^(no[,.!]|nope\b|not (really|true|quite|exactly|so)\b|actually\b|but\b|however\b|i disagree|disagree\b|that'?s (not|wrong|incorrect|false)|this is (not|wrong|false)|wrong\b|incorrect\b|on the contrary|counter-?point|except\b|i don'?t think|that isn'?t|it isn'?t|it'?s not\b|false\b|citation needed)/i;
 const DISAGREE_ANY = /\b(i disagree|that'?s not (true|correct|right|how)|this is (wrong|incorrect|false)|is (incorrect|false|not true)|not true\b|on the contrary|counter-?example|you'?re (wrong|mistaken)|that'?s a myth|in fact,)\b/i;
 const FIRST_HAND = /\b(i (work|worked|used to work)( on| at| for)?|i('ve| have) (built|shipped|run|used|maintained|written)|at my (company|job|work|employer|lab|hospital)|in my experience|we (built|run|shipped|use|used|switched)|i('m| am) (a|an) [a-z]+ (engineer|doctor|researcher|developer|scientist|lawyer|pilot))\b/i;
+// Someone speaking as a maker: "Author of the X repo here", "I'm the maintainer of X". Their own claim, unverified.
+const ROLE = '(?:co-?)?(?:author|maintainer|creator|developer|founder)s?';
+const INSIDER = new RegExp(`(?:^|[.!?\\n]\\s*)(?:the |one of the |original )?${ROLE}\\b[^.!?\\n]{0,60}\\bhere(?=\\s*(?:$|[,.:;!\\n\u2013\u2014-]))|\\bi(?:['\u2019]m| am) (?:the|one of the)(?: original| lead)? ${ROLE}\\b`, 'i');
 const INSULT = /\b(idiot|moron|imbecile|stupid|dumbass|retard\w*|shut up|clown|loser|pathetic|troll|fuck (you|off)|you('re| are) (an? )?(idiot|moron|clown|joke|fool))\b/i;
 const CUSS = /\b(fuck\w*|shit\w*|bullshit|crap|asshole|dickhead|bastard)\b/gi;
 const META = /\b(paywall(ed)?|archive\.(ph|is|today|org)|web\.archive|12ft\.io|clickbait|editoriali[sz]ed|misleading title|title (is|should be|was changed)|dupe\b|duplicate of|why is this (on|at) (the )?(front ?page|hn)|downvot(e|ed|es|ing)\b|flagged|cookie (banner|wall)|can'?t read (it|this|the article)|(unreadable|broken) on mobile|hn guidelines|please don'?t)\b/i;
@@ -46,7 +49,8 @@ export function prune(thread, userCfg = {}, relModel = null) {
     c.rank = i;
     c.op = !!c.author && c.author === thread.story.author;
     c.words = wordCount(c.text);
-    c.firstHand = FIRST_HAND.test(c.text);
+    c.insider = INSIDER.test(c.text);
+    c.firstHand = c.insider || FIRST_HAND.test(c.text);
     c.evidence = { link: c.links.length > 0, code: c.has_code, number: hasNumber(c.text) };
     // Each later sibling counts as one comparison won. Two pseudo-wins and
     // two pseudo-losses shrink small groups toward 500. HN exposes no vote count.

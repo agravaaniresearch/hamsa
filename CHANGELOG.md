@@ -9,6 +9,11 @@ All notable changes to Hamsa. Versions follow the signed builds: the committed m
 - **Toasts** open like a drop. Not for me and Dislike now offer Undo for 7 seconds; the timer waits while you point at the toast.
 - **Update toast**: after Firefox installs a new version, the first Hacker News page says so once, with a link to the changes.
 - **Learning from your upvotes, step by step**: an upvote on Hacker News no longer lifts a story or its lookalikes at once. Upvotes gather on topics, and a topic climbs four steps, reaching Keep by itself at about 15 upvotes spread over at least 8 days, and fading if you stop. A panel shows each topic's progress, with a button to forget it. Your own thumbs still act at once.
+- **Scrolled past**: a story or comment fades as it moves above the middle of the window, if it was on screen for 0.6 seconds, and stays faded for the tab, so you see where you had got to. Pointing at it brings it back. Can be switched off.
+- **Bionic reading** for comments (as in Pravaha): bolds the first part of each word, strength 1 to 5. Off by default; the button above the comments or `b` switches it. Code and links are left alone.
+- **Expand parent**: a reply opens the whole comment it answers, in place, then the one above that, up to the top (`p`). Works in Survivors, Tree and strands, and for parents the filter removed.
+- **Makers are heard**: a comment that speaks as the author, maintainer or founder is flagged and gains 0.25.
+- Thread lists now move like the front page.
 - **Three palettes**: Lotus, Banyan and Marigold (settings, Look and feel), on Hacker News, settings and the digest.
 - **New look**: relevance strips run violet, lotus, coral, marigold, leaf, showing only as much as the score has earned. Dark mode builds depth from lighter surfaces instead of outlines. Titles in Literata, everything else in Inter (both already bundled; a font you chose yourself is kept), on a larger scale. Rounder cards, panels and controls.
 - On a narrow window, stories now come before the side panels.

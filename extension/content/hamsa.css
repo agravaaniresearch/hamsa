@@ -515,3 +515,23 @@ html[data-hamsa-mode="dark"] .h-focus-tools .h-chip[aria-pressed="true"] { backg
 .h-steps i.on:nth-child(3) { background: #ffb21f; }
 .h-steps i.on:nth-child(4) { background: #58c464; }
 .h-steps + .h-note { grid-column: 2 / -1; }
+
+/* Reading aids (reading.js). What you have scrolled past fades, and comes back when you point at it. */
+#hamsa-root .h-past { opacity: .42; }
+#hamsa-root .h-past:is(:hover, :focus-within, .h-current, .h-flash) { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .h-front-list > *, .h-comments > * { transition: opacity .5s ease; } }
+.h-cbody b { font-weight: 700; }
+.h-cbody[data-bionic] { letter-spacing: .005em; }
+.h-btn[aria-pressed="true"] { background: var(--h-accent); border-color: var(--h-accent); color: var(--h-accent-text) !important; }
+/* A reply's parent, opened in full above it. */
+.h-replyto { border: 0; border-radius: 14px; padding: 7px 12px; flex-wrap: nowrap; }
+.h-replyto .h-clip { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hamsa-root .h-up { flex: none; border: 0; background: none; padding: 3px 0; margin-left: auto; color: var(--q, var(--h-accent)); font-size: 13px; font-weight: 600; text-decoration: none; }
+#hamsa-root .h-up:hover { text-decoration: underline; }
+.h-ups { margin-top: 8px; }
+.h-parents { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+#hamsa-root .h-parents > .h-up { margin: 0; }
+.h-parents > .h-parents, .h-parent { width: 100%; }
+.h-parent { border-radius: 16px; padding: 10px 14px; background: color-mix(in srgb, var(--q, var(--h-field)) 10%, transparent); }
+.h-parent .h-cbody { margin: 4px 0 0; }
+.h-flag.insider { background: var(--h-keep); color: var(--h-card); }
