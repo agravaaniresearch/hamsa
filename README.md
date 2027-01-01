@@ -34,6 +34,16 @@ Hacker News is the test bed. The same engine is meant to run over journal feeds 
 - **Blocklist**: an open, shareable JSON file of topic groups, written by hand, drafted by a model from your words, or suggested from what you dismiss.
 - **Automatic HN login** (optional), **backup and sync** (file or Firefox Sync), **self-updating** signed builds.
 
+## Focus in 0.8 (unreleased)
+
+On a listing, choose any combination of direct bookmark tags and story types (Ask HN, Show HN, Tell HN and Jobs when present). Counts reflect the buckets you have open. A merged story counts once. Select **Matches only** to hide the rest, or **Clear** to reset. Open Toss to look for missed stories.
+
+Inside a thread, try **First-hand** and **Rebuttals** together. A comment matching either is highlighted. **My tags**, **Evidence** and **Submitter** work the same way. Evidence means a link, number or code. First-hand means a phrase suggesting experience. Neither verifies a claim.
+
+Hamsa remembers each selection on this device. Focus changes what you read. It does not train your profile, change scores, or narrow a summary or export. To summarise just one conversation, open its strand.
+
+The new comment rules compare replies to the same parent, with little weight for small groups. A lone reply earns no position bonus. Discover can now surface a first-hand account at any depth. See [SCHEMA.md](SCHEMA.md) for the calculations.
+
 ## What is new in 0.7
 
 Strands replace word-only sub-discussions: each conversation in a thread gets a kind and a colour and can be read, summarised or copied on its own. Comments new since your last visit get their own pill. HN history (off until you switch it on) shows what HN said before. A Health panel shows how much work Hamsa does in your browser, with a Lightest mode. To keep the attack surface small, the GitHub gist backup and the browser-history interest source are gone, and author karma is no longer fetched on the front page. Details in [CHANGELOG.md](CHANGELOG.md).

@@ -2,7 +2,7 @@
 // Every comment ends with a verdict: { score, total, reasons, bucket, rule, rules }.
 // Depth never lowers a score; a rebuttal deep in a chain is protected, and so is the comment it answers.
 import { DEFAULTS, estTokens } from './config.js';
-import { scoreComment, SCORING_DEFAULTS, RULES_VERSION, squash, tagReasons } from './score.js';
+import { scoreComment, SCORING_DEFAULTS, RULES_VERSION, squash, tagReasons, positionBonus, positionLabel } from './score.js';
 import { tokenize } from './tokenize.js';
 
 const wordCount = (s) => (s.match(/\S+/g) || []).length;
@@ -11,6 +11,7 @@ const hasNumber = (s) => /\d{2,}|\d+\s?%|[$€£₹]\s?\d/.test(s);
 // Opening words of a reply that disagrees. Checked after any quoted lines.
 const DISAGREE_START = /^(no[,.!]|nope\b|not (really|true|quite|exactly|so)\b|actually\b|but\b|however\b|i disagree|disagree\b|that'?s (not|wrong|incorrect|false)|this is (not|wrong|false)|wrong\b|incorrect\b|on the contrary|counter-?point|except\b|i don'?t think|that isn'?t|it isn'?t|it'?s not\b|false\b|citation needed)/i;
 const DISAGREE_ANY = /\b(i disagree|that'?s not (true|correct|right|how)|this is (wrong|incorrect|false)|is (incorrect|false|not true)|not true\b|on the contrary|counter-?example|you'?re (wrong|mistaken)|that'?s a myth|in fact,)\b/i;
+const FIRST_HAND = /\b(i (work|worked|used to work)( on| at| for)?|i('ve| have) (built|shipped|run|used|maintained|written)|at my (company|job|work|employer|lab|hospital)|in my experience|we (built|run|shipped|use|used|switched)|i('m| am) (a|an) [a-z]+ (engineer|doctor|researcher|developer|scientist|lawyer|pilot))\b/i;
 const INSULT = /\b(idiot|moron|imbecile|stupid|dumbass|retard\w*|shut up|clown|loser|pathetic|troll|fuck (you|off)|you('re| are) (an? )?(idiot|moron|clown|joke|fool))\b/i;
 const CUSS = /\b(fuck\w*|shit\w*|bullshit|crap|asshole|dickhead|bastard)\b/gi;
 const META = /\b(paywall(ed)?|archive\.(ph|is|today|org)|web\.archive|12ft\.io|clickbait|editoriali[sz]ed|misleading title|title (is|should be|was changed)|dupe\b|duplicate of|why is this (on|at) (the )?(front ?page|hn)|downvot(e|ed|es|ing)\b|flagged|cookie (banner|wall)|can'?t read (it|this|the article)|(unreadable|broken) on mobile|hn guidelines|please don'?t)\b/i;
@@ -33,16 +34,25 @@ export function prune(thread, userCfg = {}, relModel = null) {
   // 1. Unavailable rows.
   for (const c of all) if (c.status !== 'ok') drop(c, 'unavailable', c.status);
 
-  // 2. Features and HN Companion's score, over live comments only.
+  // 2. Compare live siblings only. Replies under other parents cannot change this position.
   const live = all.filter((c) => !c.dropped);
   const byPathLive = new Map(live.map((c) => [c.path, c]));
+  const siblings = new Map();
+  for (const c of live) {
+    c.siblingIndex = 1 + (siblings.get(c.parent_path) || 0);
+    siblings.set(c.parent_path, c.siblingIndex);
+  }
   live.forEach((c, i) => {
     c.rank = i;
     c.op = !!c.author && c.author === thread.story.author;
     c.words = wordCount(c.text);
+    c.firstHand = FIRST_HAND.test(c.text);
     c.evidence = { link: c.links.length > 0, code: c.has_code, number: hasNumber(c.text) };
-    const base = Math.floor(1000 - (i * 1000) / live.length);
-    c.score = Math.floor(Math.max(base - (base / 10) * c.downvotes, 0));
+    // Each later sibling counts as one comparison won. Two pseudo-wins and
+    // two pseudo-losses shrink small groups toward 500. HN exposes no vote count.
+    c.siblingCount = siblings.get(c.parent_path);
+    const base = 1000 * (c.siblingCount - c.siblingIndex + 2) / (c.siblingCount + 3);
+    c.score = Math.round(base * Math.max(0, 1 - (c.downvotes || 0) / 10));
   });
   const isEvidence = (c) => c.evidence.link || c.evidence.code || c.evidence.number;
 
@@ -188,32 +198,32 @@ export function prune(thread, userCfg = {}, relModel = null) {
   }
 
   // 9. Discover in the thread: substantial comments outside your usual topics, preferring first-hand
-  //    experience, respected authors and comments HN readers rank high. They are kept and sent.
+  //    experience, evidence and active discussion. They are kept and sent.
   if (relModel) {
-    const FIRST_HAND = /\b(i (work|worked|used to work)( on| at| for)?|i('ve| have) (built|shipped|run|used|maintained|written)|at my (company|job|work|employer|lab|hospital)|in my experience|we (built|run|shipped|use|used|switched)|i('m| am) (a|an) [a-z]+ (engineer|doctor|researcher|developer|scientist|lawyer|pilot))\b/i;
     const offTopic = (c) => !(c.verdict.reasons || []).some((r) => r.kind === 'tag' || r.kind === 'near' || r.kind === 'context' || r.kind === 'inherit');
     const cands = [];
     for (const c of live) {
-      if (c.dropped || c.depth > 2 || c.words < 40 || !offTopic(c)) continue;
+      if (c.dropped || c.words < 40 || !offTopic(c)) continue;
       const k = cfg.karma && c.author ? cfg.karma[c.author] : null;
       const karmaNorm = k ? Math.min(1, Math.log10(1 + k) / 5) : 0;
       const replyNorm = Math.min(1, Math.log2(1 + Math.max(0, c.subtree_size - 1)) / 5);
-      const firstHand = FIRST_HAND.test(c.text);
-      const q = 0.35 * (c.score / 1000) + 0.25 * karmaNorm + 0.15 * replyNorm + 0.1 * (isEvidence(c) ? 1 : 0) + 0.15 * (firstHand ? 1 : 0);
-      if (q >= 0.4) cands.push({ c, q, k, firstHand, replies: c.subtree_size - 1 });
-    }
-    cands.sort((a, b) => b.q - a.q);
-    for (const { c, q, k, firstHand, replies } of cands.slice(0, cfg.stretchComments ?? scoring.stretchMax ?? 3)) {
-      c.stretch = true;
+      const firstHand = c.firstHand;
+      // Calculate from the displayed contributions so even weak signals are auditable.
       const reasons = [
         { kind: 'discover', label: 'Off your usual topics', points: 0 },
-        firstHand ? { kind: 'discover', label: 'First-hand experience', points: 0.15 } : null,
-        k >= 1000 ? { kind: 'discover', label: `Respected author (karma ${k >= 10000 ? Math.round(k / 1000) + 'k' : k})`, points: Math.round(25 * Math.min(1, Math.log10(1 + k) / 5)) / 100 } : null,
-        c.score >= 700 ? { kind: 'discover', label: 'Ranked high by HN readers', points: Math.round(35 * c.score / 1000) / 100 } : null,
-        replies >= 3 ? { kind: 'discover', label: `Drew ${replies} replies`, points: 0.05 } : null,
-        isEvidence(c) ? { kind: 'discover', label: 'Carries a link, a number or code', points: 0.1 } : null,
-      ].filter(Boolean);
-      c.verdict = { ...c.verdict, bucket: 'stretch', score: Math.min(1, Math.round(q * 100) / 100), total: Math.round(q * 100) / 100, reasons, discover: true };
+        firstHand ? { kind: 'discover', label: 'First-hand experience', points: 0.25 } : null,
+        isEvidence(c) ? { kind: 'discover', label: 'Carries a link, a number or code', points: 0.20 } : null,
+        { kind: 'discover', label: `Author karma ${k}`, points: Math.round(25 * karmaNorm) / 100 },
+        { kind: 'discover', label: `Discussion below: ${c.subtree_size - 1} replies`, points: Math.round(20 * replyNorm) / 100 },
+        { kind: 'discover', label: positionLabel(c), points: Math.round(10 * positionBonus(c)) / 100 },
+      ].filter((r, i) => i === 0 || r?.points > 0);
+      const q = Math.round(reasons.reduce((sum, r) => sum + r.points, 0) * 100) / 100;
+      if (q >= 0.4) cands.push({ c, q, reasons });
+    }
+    cands.sort((a, b) => b.q - a.q);
+    for (const { c, q, reasons } of cands.slice(0, cfg.stretchComments ?? scoring.stretchMax ?? 3)) {
+      c.stretch = true;
+      c.verdict = { ...c.verdict, bucket: 'stretch', score: q, total: q, reasons, discover: true };
     }
     if (cfg.gate !== false) {
       for (const c of live) {
@@ -237,17 +247,20 @@ export function prune(thread, userCfg = {}, relModel = null) {
         const i = pruned.findIndex((p) => p.id === c.id);
         if (i >= 0) pruned.splice(i, 1);
         c.verdict.bucket = 'maybe';
-        c.verdict.reasons.unshift({ kind: 'floor', label: 'Kept so the thread is not empty: ranked high by HN', points: 0 });
+        c.verdict.reasons.unshift({ kind: 'floor', label: 'Restored to meet the minimum number of comments', points: 0 });
       }
     }
   }
 
   // 10. Token budget: lowest priority first.
   let kept = live.filter((c) => !c.dropped);
-  const cost = (c) => estTokens(c.text) + cfg.lineOverheadTokens;
+  // Budget for quoted parent snippets as well: a high-ranked reply can survive
+  // independently of its parent. Reserve the snippet even if both currently fit.
+  const cost = (c) => estTokens(c.text) + cfg.lineOverheadTokens +
+    (c.parent_path ? estTokens(byPathLive.get(c.parent_path)?.text.slice(0, cfg.snippetChars) || '') : 0);
   let total = kept.reduce((s, c) => s + cost(c), 0);
   if (total > cfg.budgetTokens) {
-    const priority = (c) => c.score * (1 + cfg.relLambda * c.rel) * (c.op ? cfg.opBoost : 1) * (isEvidence(c) ? cfg.evidenceBoost : 1) * (c.rebuttal ? 1.5 : 1);
+    const priority = (c) => (900 + 0.2 * c.score) * (1 + cfg.relLambda * c.rel) * (c.op ? cfg.opBoost : 1) * (isEvidence(c) ? cfg.evidenceBoost : 1) * (c.rebuttal ? 1.5 : 1);
     const order = [...kept].sort((a, b) => priority(a) - priority(b) || b.rank - a.rank);
     for (const c of order) {
       if (total <= cfg.budgetTokens) break;

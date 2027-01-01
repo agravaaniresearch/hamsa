@@ -393,3 +393,16 @@ html[data-hamsa-mode="dark"] {
 .h-flag.new { color: var(--k-new); border-color: var(--k-new); }
 .h-hist { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-top: 1px solid var(--h-border); }
 .h-hist a { font-weight: 600; }
+
+/* Focus is independent of the bucket colour, Discover stripe and keyboard cursor. */
+.h-focus-tools { padding: 10px 12px; background: var(--h-surface); border-radius: 12px; min-width: 0; }
+.h-focus-tools .h-chip { min-height: 34px; padding: 4px 11px; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+.h-focus-tools .h-chip[aria-pressed="false"] { opacity: 1; background: var(--h-card); }
+.h-focus-tools .h-chip[aria-pressed="true"] { background: var(--h-head); color: var(--h-head-text); border-color: var(--h-head); }
+.h-focus-tools .h-chip[aria-pressed="true"]::before { content: "✓"; margin-right: 5px; }
+.h-focus-tools .h-note { margin-top: 6px; }
+.h-card.h-focus-match, .h-focus-match > .h-card, .h-focus-match:not(.h-card, .h-c) {
+  background-color: color-mix(in srgb, var(--h-keep-bg) 65%, var(--h-card));
+  border-color: var(--h-keep);
+  opacity: 1;
+}

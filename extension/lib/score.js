@@ -11,7 +11,7 @@
 import { tokenize, words } from "./tokenize.js";
 
 export const SCORE_SCHEMA = "hamsa.score/1";
-export const RULES_VERSION = "0.6";
+export const RULES_VERSION = "0.8";
 
 export const SCORING_DEFAULTS = {
   ceiling: 0.9,          // a total of this much reaches about 0.86
@@ -268,6 +268,12 @@ export function favSimilar(fav, title) {
 const ON_TOPIC = new Set(["tag", "near", "context", "inherit"]);
 const fmtK = (k) => (k >= 1000 ? `${(k / 1000).toFixed(k >= 10000 ? 0 : 1)}k` : String(k));
 
+// Only an above-neutral position can add relevance. A solitary reply earns no bonus.
+export const positionBonus = (c) => Math.min(1, Math.max(0, ((c.score ?? 500) - 500) / 500));
+export const positionLabel = (c) => c.siblingCount
+  ? `HN display order: ${c.siblingIndex} of ${c.siblingCount} ${c.parent_path ? "replies to this parent" : "top-level comments"}`
+  : "Early in HN display order";
+
 export function scoreComment(c, { scoring = SCORING_DEFAULTS, hasGraph = false, story = null, parentTagPoints = 0, karma = null } = {}) {
   const reasons = c.relevance ? tagReasons(c.relevance.tags) : [];
   for (const m of c.relevance?.muted || []) reasons.push({ kind: "muted", tag: m, label: `Muted tag: ${m}`, points: -0.3 });
@@ -285,7 +291,7 @@ export function scoreComment(c, { scoring = SCORING_DEFAULTS, hasGraph = false, 
   if (c.evidence?.code) { ev.push("code"); evPts += 0.08; }
   if (ev.length) reasons.push({ kind: "evidence", label: `Carries evidence: ${ev.join(", ")}`, points: r2(Math.min(0.15, evPts)) });
   if (c.rebuttal) reasons.push({ kind: "rebuttal", label: "Rebuttal: disagrees with its parent and adds a fact", points: 0.15 });
-  if (c.score >= 700) reasons.push({ kind: "hn", label: "Ranked high by HN readers", points: r2(0.12 * (c.score / 1000)) });
+  if (positionBonus(c)) reasons.push({ kind: "hn", label: positionLabel(c), points: r2(0.06 * positionBonus(c)) });
   const k = karma && c.author ? karma[c.author] : null;
   const karmaNorm = k ? Math.min(1, Math.log10(1 + k) / 5) : 0;
   if (k >= 500) reasons.push({ kind: "karma", label: `Author karma ${fmtK(k)}`, points: r2(0.08 * karmaNorm) });
@@ -298,8 +304,8 @@ export function scoreComment(c, { scoring = SCORING_DEFAULTS, hasGraph = false, 
   // evidence it carries: it stays on the page but is not sent. Rebuttals are protected in prune.js.
   const onTopic = r.reasons.some((x) => ON_TOPIC.has(x.kind));
   const bucket = hasGraph ? (onTopic ? bucketFor(r.score, scoring) : "toss") : r.score >= scoring.keepAt ? "keep" : "maybe";
-  // Quality, for ordering only: HN's own vote-driven position, the author's karma and the replies drawn.
-  const quality = r2(0.5 * ((c.score || 0) / 1000) + 0.3 * karmaNorm + 0.2 * replyNorm);
+  // Quality, for ordering only: sibling position, author karma, discussion and evidence.
+  const quality = r2(0.15 * positionBonus(c) + 0.3 * karmaNorm + 0.25 * replyNorm + 0.3 * Math.min(1, evPts / 0.15));
   const tagPoints = r2(r.reasons.filter((x) => x.kind === "tag" || x.kind === "near").reduce((a, x) => a + x.points, 0));
   return { ...r, bucket, quality, tagPoints, onTopic };
 }
@@ -307,7 +313,7 @@ export function scoreComment(c, { scoring = SCORING_DEFAULTS, hasGraph = false, 
 // "Best" order on a thread: mostly relevance, partly quality.
 export const bestKey = (v) => 0.7 * (v.score || 0) + 0.3 * (v.quality || 0);
 
-// Hacker News' published story ranking: (points - 1) / (hours + 2) ^ 1.8. Used to break ties.
+// Approximate story momentum: (points - 1) / (hours + 2) ^ 1.8. Used to break ties.
 export function gravity(points, ageIso, now = Date.now()) {
   const t = Date.parse(ageIso ? (/Z$|[+-]\d\d:?\d\d$/.test(ageIso) ? ageIso : `${ageIso}Z`) : "");
   const hours = Number.isFinite(t) ? Math.max(0, (now - t) / 36e5) : 24;

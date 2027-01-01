@@ -77,7 +77,8 @@ export function verdicts(thread) {
       rebuttal: !!v.rebuttal, answered: !!v.answered, sent: !!v.sent, stretch: !!c.stretch,
       quality: v.quality ?? 0, parent: c.parent_path || null, dupOf: v.dupOf || null, dups: v.dups || [],
       tags: (v.reasons || []).filter((r) => r.kind === "tag").map((r) => r.tag),
-      discover: !!v.discover,
+      discover: !!v.discover, op: !!c.op, firstHand: !!c.firstHand,
+      evidence: !!(c.evidence?.link || c.evidence?.number || c.evidence?.code),
     };
   }
   return out;

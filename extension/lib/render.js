@@ -12,7 +12,7 @@ export function renderThreadText(thread, kept, stats, userCfg = {}) {
   if (story.link_url) out.push(`LINK: ${story.link_domain || ''} ${story.link_url}`.replace('  ', ' '));
   out.push(`HN: ${story.points} points, ${stats.rows_seen} comments seen, ${kept.length} kept after cleaning`);
   if (story.text) out.push(`POST TEXT: ${oneLine(story.text)}`);
-  out.push('LEGEND: [path] @author (s=HN rank score, 1000 best; r=keyword-based hint of relevance to the reader, -1 to +1, shown only when notable, a hint and not a verdict). OP is the submitter. "re @x [path]" quotes the parent when it is not the line above.');
+  out.push('LEGEND: [path] @author (s=local estimate from HN sibling order and fading, 500 neutral, 1000 best, unrelated to vote totals; r=keyword-based hint of relevance to the reader, -1 to +1, shown only when notable, a hint and not a verdict). OP is the submitter. "re @x [path]" quotes the parent when it is not the line above.');
   out.push('---');
 
   let prev = null;

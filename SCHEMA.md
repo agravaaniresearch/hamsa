@@ -2,7 +2,7 @@
 
 Everything on this page runs on your computer with no model. A model is called only for a thread summary you ask for, or to draft blocklist rules from your own words.
 
-## The 0 to 1 score (`hamsa.score/1`, rules v0.6)
+## The 0 to 1 score (`hamsa.score/1`, rules v0.8)
 
 Every story and every comment carries four things, never the number alone:
 
@@ -35,7 +35,7 @@ score = 1 - exp(-2 * total / ceiling)
 | `muted` | Muted tag | -0.3 |
 | `block` | Blocked: group (pattern). Forces toss unless the score is at least `blockOverrideAt` (0.75) | 0 |
 
-Ties within a bucket are broken by Hacker News' published gravity, `(points - 1) / (hours + 2)^1.8` ([how it works](https://medium.com/hacking-and-gonzo/how-hacker-news-ranking-algorithm-works-1d9b0cf2c08d)), then HN's rank.
+Ties within a bucket are broken by an approximate momentum signal, `(points - 1) / (hours + 2)^1.8` ([how it works](https://medium.com/hacking-and-gonzo/how-hacker-news-ranking-algorithm-works-1d9b0cf2c08d)), then HN's rank.
 
 **Duplicate submissions**: the same link (host without `www.`, path without a trailing slash, tracking parameters such as `utm_*` removed; arXiv abs and pdf links treated as one; YouTube by video id), or titles sharing 3 or more words with an overlap of 0.6 or more. The best-voted submission leads, takes the best bucket of the group, and lists the others.
 
@@ -93,7 +93,7 @@ A story you liked is kept and one you disliked is tossed, whatever the score. A 
 | `rebuttal` | Rebuttal: disagrees with its parent and adds a fact | 0.15 |
 | `context` | On the thread's topic: the story fires your tags and the comment shares a word of its title or text | 0.15 x the story's own score |
 | `inherit` | Continues a relevant comment (its parent fired your tags) | min(0.12, 0.3 x the parent's tag points) |
-| `hn` | Ranked high by HN readers (HN score 700 or more) | 0.12 x HN score / 1000 |
+| `hn` | Above the midpoint among live siblings | 0.06 x position bonus |
 | `karma` | Author karma (500 or more), from HN's public API, cached a week | 0.08 x min(1, log10(1 + karma) / 5) |
 | `replies` | Drew n replies (2 or more) | 0.06 x min(1, log2(1 + n) / 5) |
 | `op` | Written by the submitter | 0.05 |
@@ -102,24 +102,28 @@ A story you liked is kept and one you disliked is tossed, whatever the score. A 
 
 With interests synced, a comment that is not on-topic (no `tag`, `near`, `context` or `inherit` reason) sits below the floor (`toss`) whatever its evidence: it stays on the page, but it is not sent to the model. Depth never lowers a score.
 
-**Quality** (0 to 1, for ordering only) = 0.5 x HN position score / 1000 + 0.3 x karma (as above) + 0.2 x replies (as above). HN publishes neither comment points nor its comment-ranking weights, so its own ordering (which reflects votes and time) is the vote signal, as in HN Companion. Reddit's "best" sort (the Wilson score interval) needs up and down counts, which HN does not expose, so it is not used. **Best** order on a thread = 0.7 x score + 0.3 x quality.
+**Position** uses the [ranked display order](https://github.com/HackerNews/API) of live replies to the same parent. Top-level comments form one group. For position i starting at 1 among n siblings, the local estimate is `round(1000 × (n − i + 2) / (n + 3) × max(0, 1 − 0.1 × fade shades))`. Two extra observations on each side shrink small groups toward 500. The bonus is `max(0, (estimate − 500) / 500)`. A lone reply earns zero bonus. First of two earns 0.2 before the relevance weight. HN does not expose comment vote totals.
+
+**Quality** combines 0.15 × position bonus, 0.30 × normalised karma, 0.25 × normalised discussion size and 0.30 × evidence points divided by 0.15. Each input is capped at one. Best order combines 70% score and 30% quality.
+
+**Focus** stores separate `frontFocus` and `threadFocus` entries locally, each with up to 32 choices and an `only` flag. Choices match by union within the current view. The reading filter runs after scoring and never enters model requests, profile learning, backup or sync.
 
 ## Cleaning order (thread page)
 
 1. `unavailable`: dead, flagged, deleted or collapsed rows.
-2. Features: HN Companion's rank score `floor(1000 - rank x 1000 / N)` minus 10 percent per downvote shade, evidence flags, rebuttal detection, tag relevance, comment score.
+2. Features: local sibling position adjusted for fading, evidence flags, rebuttal detection, tag relevance, comment score.
 3. `downvoted`: 4 or more downvote shades.
 4. `abusive`: an insult in under 80 words with no link or code, or 2 or more swear words in under 40 words with no evidence.
 5. `flame_chain`: two authors alternating A B A B A for 5 or more turns. Kept: first, longest and last, the OP, rebuttals and what they answer, links or code, 100 or more words, relevance 0.5 or more.
 6. `meta`: under 50 words about the paywall, the title, voting, flagging or the site itself.
 7. `quote_only`: every paragraph is a quote.
 8. `short`: under 15 words, no evidence, no replies, relevance under 0.5.
-9. `duplicate`: two comments whose word 3-gram sets overlap by 0.5 or more (each with 6 or more 3-grams). The one ranked higher by HN stays and lists the other. Then **Discover** picks (below), then `below_floor`: comments in the toss bucket are held back from the model. **Minimum survivors**: if fewer than max(15, 8 percent of the thread) comments survive, the held-back comments with the best quality return as maybe.
-10. `budget`: lowest priority first until under the token budget. Priority = HN score x (1 + 0.8 x relevance) x OP 1.3 x evidence 1.15 x rebuttal 1.5.
+9. `duplicate`: two comments whose word 3-gram sets overlap by 0.5 or more (each with 6 or more 3-grams). The one with the larger local position estimate stays and lists the other. Then **Discover** picks (below), then `below_floor`: comments in the toss bucket are held back from the model. **Minimum survivors**: if fewer than max(15, 8 percent of the thread) comments survive, the held-back comments with the best quality return as maybe.
+10. `budget`: lowest priority first until under the token budget. Allow for parent snippets. Priority = (900 + 0.2 x local position estimate) x (1 + 0.8 x relevance) x OP 1.3 x evidence 1.15 x rebuttal 1.5.
 
 Rules 3 to 8 and `duplicate` are the crust and mark a comment `removed`. Rules 9 and 10 only keep a comment away from the model; it stays on the page with its bucket. Rebuttals, and the comments they answer (and the OP), are exempt from rules 5 to 9; rules 1, 3 and 4 still apply, and the budget cuts them only as a last resort (priority x 1.5).
 
-**Discover in a thread**: comments at depth 0 to 2 with 40 or more words and no tag, near-tag, thread-topic or inherited reason. Quality = 0.35 x HN position (score / 1000) + 0.25 x karma (`log10(1 + k) / 5`) + 0.15 x replies (`log2(1 + replies) / 5`) + 0.10 x evidence + 0.15 x first-hand experience ("I worked on", "at my company", "in my experience", "we built"...). At 0.4 or more they compete; the best `stretchMax` (3) become `stretch`, are kept and sent, and list their reasons.
+**Discover in a thread** considers live comments remaining after cleaning at any depth with at least 40 words and no topic signal. It adds up to 0.10 for position, 0.25 for normalised karma, 0.20 for normalised discussion size, 0.20 for any evidence cue and 0.25 for first-hand language. Contributions are rounded to hundredths before summing. The best three by default at or above 0.40 qualify before the summary budget is applied.
 
 **Strands** (`lib/strands.js`, 0.7): the conversations inside a thread.
 1. *Seeds*: each top-level comment and its replies is a branch.

@@ -242,6 +242,56 @@
   const clip = (t, n = 170) => (t.length > n ? `${t.slice(0, n).trimEnd()}…` : t);
   const whoOf = (r) => r.row.querySelector('a.hnuser, .comhead a[href^="user?id="]')?.textContent || r.v.author || "[deleted]";
 
+
+  // Focus is a reading filter over the existing verdicts. Never change the
+  // thread, the survivor set used for summaries, or the strand export.
+  const categories = [
+    ["tags", "My tags", (r) => r.v.tags.length > 0, "Matches a tag in your interests"],
+    ["evidence", "Evidence", (r) => r.v.evidence, "Contains a link, code or number. These are clues, not verification."],
+    ["rebuttal", "Rebuttals", (r) => r.v.rebuttal, "Challenges its parent and adds detail"],
+    ["firstHand", "First-hand", (r) => r.v.firstHand, "Uses language suggesting personal experience"],
+    ["op", "Submitter", (r) => r.v.op, "Written by the story submitter"],
+  ];
+  const saved = ui.focus?.thread;
+  const choices = new Set(categories.map(([key]) => key).filter((k) => saved?.choices?.includes(k)));
+  let only = !!saved?.only && choices.size > 0;
+  let focusJump = null; // allow an explicit jump from a quote or summary
+  const matches = (r) => choices.size && categories.some(([key, , test]) => choices.has(key) && test(r));
+  const included = (r) => !only || matches(r) || r.id === focusJump;
+  const focusNote = h("div", { class: "h-note", role: "status" });
+  const focusButtons = categories.map(([key, , , title]) =>
+    h("button", { type: "button", class: "h-chip sub", title, onclick: () => {
+      choices.has(key) ? choices.delete(key) : choices.add(key);
+      updateFocus();
+    } }));
+  const onlyBtn = h("button", { class: "h-chip sub", type: "button", onclick: () => { only = !only; updateFocus(); } }, "Matches only");
+  const clearBtn = h("button", { class: "h-btn ghost", type: "button", onclick: () => {
+    choices.clear(); updateFocus(); focusButtons[0].focus();
+  } }, "Clear");
+  const focusTools = h("section", { class: "h-focus-tools", "aria-label": "Comment focus" },
+    h("div", { class: "h-row" }, h("span", { class: "h-label" }, "Focus"), focusButtons, onlyBtn, clearBtn), focusNote);
+  function updateFocus() {
+    if (!choices.size) only = false;
+    focusJump = null;
+    cursor = -1;
+    draw();
+    H.send({ type: "focus-save", scope: "thread", choices: [...choices], only }).catch(() => H.toast("Could not save comment focus"));
+  }
+  function drawFocus() {
+    const pool = rows.filter((r) => inTopic(r) && (reading() ? r.v.bucket !== "removed" :
+      baseVisible(r) && (view === "tree" || (!r.v.dupOf && r.v.bucket !== "removed"))));
+    categories.forEach(([key, label, test], i) => {
+      focusButtons[i].textContent = `${label} ${pool.filter(test).length}`;
+      focusButtons[i].setAttribute("aria-pressed", String(choices.has(key)));
+    });
+    onlyBtn.disabled = clearBtn.disabled = !choices.size;
+    onlyBtn.setAttribute("aria-pressed", String(only));
+    const count = pool.filter(matches).length;
+    focusNote.textContent = choices.size
+      ? `${count} of ${pool.length} match any selection. ${!count ? "Clear Focus or change the selection. " : ""}Focus affects reading only. Summaries and exports stay unchanged.`
+      : "Select one or more categories to highlight comments.";
+  }
+
   // ---- people's colours, quotes and typography ----
   // Each person gets one bright colour for the whole thread, on their name, on quotes of their words and
   // on the line that says a reply answers them.
@@ -346,6 +396,7 @@
       v.rule && v.bucket !== "removed" ? h("span", { class: "h-flag plain" }, `not sent: ${RULES[v.rule]?.toLowerCase() || v.rule}`) : null,
       v.bucket === "removed" ? h("span", { class: "h-flag plain" }, `removed: ${RULES[v.rule]?.toLowerCase() || v.rule}`) : null,
       mode === "context" ? h("span", { class: "h-flag plain" }, "shown for context") : null,
+      matches(r) ? h("span", { class: "h-flag" }, categories.filter(([k, , test]) => choices.has(k) && test(r)).map(([, label]) => label).join(" · ")) : null,
       isNew(r) ? h("span", { class: "h-flag new" }, "new since your last visit") : null,
     ];
     const reply = r.row.querySelector('a[href^="reply?"]')?.getAttribute("href") || `reply?id=${r.id}&goto=${encodeURIComponent(`item?id=${id}#${r.id}`)}`;
@@ -368,7 +419,7 @@
     const sk = strandOf.get(subOf(r))?.kind;
     const cls = ["h-c", sk && sk !== "other" ? `k-${sk}` : "", v.stretch ? "h-cdisc" : "", !opts.flat && v.depth ? "h-indent" : "", opts.rebut ? "h-rebut" : "", mode === "context" ? "h-context" : "", mode === "removed" || v.bucket === "removed" ? "h-removed" : "", isShut ? "h-collapsed" : ""].join(" ");
     const el = h("div", { class: cls, id: `hamsa-c-${r.id}`, "data-cid": String(r.id), style: `margin-left:${indent}px;padding-left:${!opts.flat && v.depth ? 10 : opts.rebut ? 10 : 0}px` },
-      h("div", { class: "h-card" },
+      h("div", { class: matches(r) ? "h-card h-focus-match" : "h-card" },
         h("div", { class: "h-chead" },
           h("div", { class: "who" }, tog, voteBtn(r.row.querySelector(`a#up_${r.id}`)), h("a", { class: "h-who", href: `user?id=${encodeURIComponent(who)}`, style: qvar(who) }, h("strong", {}, who)), who === data.author ? h("span", { class: "h-op" }, "OP") : null, h("span", { class: "when" }, age), flags),
           H.badge(v.bucket, v.score)),
@@ -404,7 +455,8 @@
     return rows.filter((r) => !r.v.dupOf && r.v.bucket !== "removed" && inTopic(r) && (show[r.v.bucket] || isProtected(r.v) || forced.has(r.id)));
   }
   function survivorsList() {
-    const surv = survivors();
+    const pool = survivors();
+    const surv = pool.filter(included);
     const ordered = sort === "thread" ? surv : surv.slice().sort(sort === "relevance" ? (a, b) => b.v.score - a.v.score : (a, b) => bestKey(b) - bestKey(a));
     const inView = new Set(surv.map((r) => r.id));
     const rebutsOf = new Map();
@@ -418,14 +470,21 @@
     for (const r of ordered) {
       if (placed.has(r.id)) continue;
       out.push(card(r, "normal", { flat: true, replyTo: r.v.parent ? byPath.get(r.v.parent) : null }));
-      for (const rb of rebutsOf.get(r.id) || []) out.push(card(rb, "normal", { flat: true, rebut: true, replyTo: r }));
+      // Keep the whole chain when one rebuttal answers another.
+      const replies = (rebutsOf.get(r.id) || []).slice().reverse();
+      while (replies.length) {
+        const rb = replies.pop();
+        out.push(card(rb, "normal", { flat: true, rebut: true, replyTo: byPath.get(rb.v.parent) }));
+        if (rebutsOf.has(rb.id)) replies.push(...rebutsOf.get(rb.id).slice().reverse());
+      }
     }
-    const rest = rows.filter(inTopic).length - surv.length;
+    if (only) return out;
+    const rest = rows.filter(inTopic).length - pool.length;
     if (rest) out.push(h("div", { class: "h-fold" }, h("span", {}, `${rest} more ${rest === 1 ? "comment is" : "comments are"} not in this view: below your interest floor, removed, or near-duplicates folded under the comment they repeat.`), h("button", { class: "h-btn", type: "button", onclick: () => setView("tree") }, "See them in the tree")));
     return out.length ? out : [h("div", { class: "h-note" }, "No comments yet.")];
   }
   function treeList() {
-    const visible = new Set(rows.filter(baseVisible).map((r) => r.v.path));
+    const visible = new Set(rows.filter((r) => baseVisible(r) && included(r)).map((r) => r.v.path));
     const context = new Set();
     for (const p of visible) for (const a of ancestors(p)) if (!visible.has(a) && byPath.has(a)) context.add(a);
     const hiddenByCollapse = (p) => ancestors(p).some((a) => collapsed.has(a));
@@ -436,7 +495,7 @@
     let lastSub = null;
     for (const r of rows) {
       const p = r.v.path;
-      if (!inTopic(r)) continue;
+      if (!inTopic(r) || (only && !visible.has(p) && !context.has(p))) continue;
       if (hiddenByCollapse(p)) continue;
       if (r.v.depth === 0 && !topic && SUB.groups.length) {
         const g = subOf(r);
@@ -448,6 +507,7 @@
       else group.push(r);
     }
     flush();
+    if (only) return out;
     if (hideTossed && tossedHidden) out.push(h("div", { class: "h-fold" }, h("span", {}, `${tossedHidden} tossed or removed comments are collapsed out of the tree.`), h("button", { class: "h-btn", type: "button", onclick: () => setTossed(false) }, "Show their folds")));
     return out.length ? out : [h("div", { class: "h-note" }, "No comments yet.")];
   }
@@ -457,7 +517,7 @@
 
   // Comments Discover found: off your usual topics, and worth reading by HN's own signals.
   function drawStrip() {
-    const picks = rows.filter((r) => r.v.stretch && inTopic(r));
+    const picks = rows.filter((r) => r.v.stretch && inTopic(r) && included(r));
     if (!picks.length) { discStrip.replaceChildren(); return; }
     discStrip.replaceChildren(h("section", { class: "h-dstrip" },
       h("div", { class: "h-dstrip-head" }, H.icon("compass", 16), h("strong", {}, "You wouldn't have found these"), h("span", { class: "h-note" }, "Outside your usual topics, and worth reading by HN's own signals.")),
@@ -513,7 +573,7 @@
         btn("Back to all comments", () => openStrand(null)),
         h("span", { class: "h-keys" }, h("kbd", {}, "["), " ", h("kbd", {}, "]"), " strands")),
       earlier);
-    return [head, ...(items.length ? items.map((r) => card(r, "normal", { flat: true, replyTo: r.v.parent ? byPath.get(r.v.parent) : null })) : [h("div", { class: "h-note" }, "Nothing here.")])];
+    return [head, ...(items.length ? items.filter(included).map((r) => card(r, "normal", { flat: true, replyTo: r.v.parent ? byPath.get(r.v.parent) : null })) : [h("div", { class: "h-note" }, "Nothing here.")])];
   }
   function strandMarkdown(g, items) {
     const L = [`# ${data.title}`, "", `## ${g ? `${KIND[g.kind] || "Strand"}: ${g.label}` : "New since my last visit"}`, "", `Source: https://news.ycombinator.com/item?id=${id}`, ""];
@@ -543,6 +603,7 @@
       h("a", { href: `item?id=${c.id}` }, "Open the comment"))) : h("div", { class: "h-note" }, "Nothing on this strand's words came close enough in earlier HN comments."));
   }
   function draw() {
+    drawFocus();
     drawSubs();
     drawStrip();
     list.replaceChildren(...(reading() ? readerList() : view === "survivors" ? survivorsList() : treeList()));
@@ -602,6 +663,7 @@
     if (!cid || !V[cid]) return;
     if (topic && byId.get(cid) && !inTopic(byId.get(cid))) topic = null;
     forced.add(cid);
+    focusJump = cid;
     if (view === "survivors" && (V[cid].bucket === "removed" || V[cid].dupOf)) view = "tree";
     for (const a of ancestors(V[cid].path || "")) collapsed.delete(a);
     shut.delete(cid);
@@ -648,7 +710,7 @@
       h("div", { class: "h-note" }, "From the Algolia HN search, re-scored against this thread and your tags.")));
   }
 
-  status.replaceWith(head, sumCard, chips, subChips, controls, discStrip, list);
+  status.replaceWith(head, sumCard, chips, subChips, focusTools, controls, discStrip, list);
   current ? drawSumResult() : drawSumIdle();
   draw();
   drawSide();

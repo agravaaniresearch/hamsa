@@ -2,6 +2,12 @@
 
 All notable changes to Hamsa. Versions follow the signed builds: the committed manifest carries major.minor.patch, and CI builds add the run number as the patch.
 
+## 0.8.0 (unreleased)
+
+- Focus highlights stories by bookmark tag or story type and comments by five reading interests. Optional Matches only mode retains conversation context. Choices stay on this device.
+- Comment scoring compares live siblings. Position contributes up to 0.06 raw points. Discover considers all depths and shows each contribution. Summary budgeting allows for parent snippets.
+- Fixed missing nested rebuttals in the Survivors view. No new permissions or services.
+
 ## 0.7.0 (2026-11-18)
 
 Reading a thread well, while keeping Hamsa small and light in your production browser.

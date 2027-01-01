@@ -619,14 +619,30 @@ async function doTestKey({ id }) {
   return { ...r, models };
 }
 
+// Reading filters stay on this device. Separate keys avoid clobbering another
+// tab's front-page choices when a thread is open at the same time.
+async function saveFocus({ scope, choices, only }) {
+  if (!["front", "thread"].includes(scope) || !Array.isArray(choices) ||
+      choices.length > 32 || typeof only !== "boolean") return { error: "Invalid focus settings" };
+  const valid = scope === "front"
+    ? (x) => /^(?:tag:.+|kind:(?:ask|show|tell|job))$/.test(x)
+    : (x) => ["evidence", "rebuttal", "firstHand", "tags", "op"].includes(x);
+  if (!choices.every((x) => typeof x === "string" && x.length <= 256 && valid(x)))
+    return { error: "Unknown focus choice" };
+  await save({ [scope + "Focus"]: { choices: [...new Set(choices)], only: only && choices.length > 0 } });
+  return { ok: true };
+}
+
 async function doUiState() {
+  const { frontFocus, threadFocus } = await api.storage.local.get(["frontFocus", "threadFocus"]);
+  const focus = { front: frontFocus, thread: threadFocus };
   const state = await getState();
   const s = state.settings;
   let model = null;
   try { const { p, m } = activeProvider(state); if (isUsable(p)) model = { provider: p.name, model: m, providerId: p.id }; } catch { /* none */ }
   const models = state.providers.filter(isUsable).flatMap((p) => (p.models || []).map((m) => ({ providerId: p.id, provider: p.name, model: m })));
   const pick = ["theme", "font", "titleFont", "textSize", "width", "justify", "density", "darkStyle", "skin", "layer", "order", "scoring", "hnUser", "learning", "fx", "linkTarget", "threadView", "threadSort", "collapseTossed", "readingLog", "previews", "previewImages", "quoteColours"];
-  return { ...Object.fromEntries(pick.map((k) => [k, s[k]])), previewAllowed: await canPreview(), usage: await todayUsage(), model, models };
+  return { focus, ...Object.fromEntries(pick.map((k) => [k, s[k]])), previewAllowed: await canPreview(), usage: await todayUsage(), model, models };
 }
 
 // ---- HN login ----
@@ -663,6 +679,7 @@ const handlers = {
   },
   "test-key": doTestKey,
   "ui-state": doUiState,
+  "focus-save": saveFocus,
   "prefs-clear": async () => { await save({ prefs: emptyPrefs() }); return { ok: true }; },
   "backup-export": doBackupExport,
   "backup-import": doBackupImport,
