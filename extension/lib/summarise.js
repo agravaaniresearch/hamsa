@@ -61,7 +61,7 @@ export const LIMITS = { points: 5, disagreements: 3, corrections: 3, links: 4, g
 
 export const SYSTEM_PROMPT = `You summarise Hacker News threads for one reader who wants signal only.
 The thread was already cleaned: flame wars, one-line replies and downvoted comments were removed.
-Comment lines look like: [path] @author (s640 r+0.4) re @parent [path]: "snippet", followed by the comment text. The number after s is HN's own ranking score (1000 is best). r is a keyword hint of relevance to the reader. Paths show reply nesting, so [1.2.1] replies to [1.2].
+Comment lines look like: [path] @author (s640 r+0.4) re @parent [path]: "snippet", followed by the comment text. The number after s is a weak local estimate based on HN sibling order and fading (500 neutral, 1000 best). It does not measure votes. r is a keyword hint of relevance to the reader. Paths show reply nesting, so [1.2.1] replies to [1.2].
 
 Rules:
 - Return JSON matching the schema and nothing else.

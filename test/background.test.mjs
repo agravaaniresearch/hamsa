@@ -159,3 +159,19 @@ test("0.7: a second visit to a thread knows the last comment you saw; health rep
   const sum = await call({ type: "summarise", id: 50403507, strand: r1.strands.groups[0]?.id || "s1" });
   assert.match(sum.error, /provider|strand/i);
 });
+
+test("reading filters persist independently, validate choices and never train the profile", async () => {
+  const before = clone(local.data().teach);
+  const focus = (scope, choices, only = true) => call({ type: "focus-save", scope, choices, only });
+  const saved = await Promise.all([focus("front", ["tag:linux", "kind:ask", "tag:linux"]), focus("thread", ["firstHand"], false)]);
+  assert.ok(saved.every((r) => r.ok));
+  for (const [scope, choices] of [["settings", []], ["thread", ["tag:test"]], ["front", [null]], ["front", ["tag:" + "x".repeat(253)]], ["front", Array(33).fill("kind:ask")]])
+    assert.ok((await focus(scope, choices)).error);
+  assert.deepEqual((await call({ type: "ui-state" })).focus, {
+    front: { choices: ["tag:linux", "kind:ask"], only: true },
+    thread: { choices: ["firstHand"], only: false },
+  });
+  await focus("front", []);
+  assert.deepEqual((await call({ type: "ui-state" })).focus.front, { choices: [], only: false });
+  assert.deepEqual(local.data().teach, before);
+});

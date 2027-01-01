@@ -43,8 +43,68 @@
   const previewSlots = new Map();
   const list = h("div", { class: "h-list h-front-list" });
 
+  // A reading filter, independent of learning, scoring and the bucket controls.
+  // Count each merged card once, even if several submissions have the same tag.
+  const selected = new Set(ui.focus?.front?.choices || []);
+  let only = selected.size > 0 && !!ui.focus?.front?.only;
+  const kinds = { ask: "Ask HN", show: "Show HN", tell: "Tell HN", job: "Jobs" };
+  const label = (key) => key.startsWith("tag:") ? "#" + key.slice(4) : kinds[key.slice(5)];
+  const totals = new Map([...selected].map((key) => [key, 0]));
+  for (const item of byId.values()) {
+    if (item.v.dupOf) continue;
+    const keys = new Set();
+    for (const id of [item.s.id, ...(item.v.dups || [])]) {
+      const sub = byId.get(id);
+      if (!sub) continue;
+      if (kinds[sub.s.kind]) keys.add("kind:" + sub.s.kind);
+      for (const tag of sub.v.tags || []) if (tag && tag.length <= 252) keys.add("tag:" + tag);
+    }
+    item.keys = [...keys];
+    for (const key of keys) totals.set(key, (totals.get(key) || 0) + 1);
+  }
+  const matches = (item) => item.keys.some((key) => selected.has(key));
+  const matchFlag = (item) => matches(item) ? h("span", { class: "h-flag plain" },
+    item.keys.filter((key) => selected.has(key)).map(label).join(" · ")) : null;
+
+  const focusCount = h("span", { class: "h-note", role: "status" });
+  const onlyBtn = h("button", { class: "h-chip sub", type: "button", onclick: () => { only = !only; changeFocus(); } }, "Matches only");
+  const clearBtn = h("button", { class: "h-btn ghost", type: "button", onclick: () => { selected.clear(); changeFocus(); buttons[0]?.focus(); } }, "Clear");
+  // Keep the buttons in place on redraw so keyboard focus stays put.
+  const choices = [...totals.keys()].sort((a, b) => Number(selected.has(b)) - Number(selected.has(a)) || totals.get(b) - totals.get(a) || a.localeCompare(b));
+  const buttons = choices.map((key) => h("button", { class: "h-chip sub", type: "button", onclick: () => {
+    if (selected.has(key)) selected.delete(key);
+    else if (selected.size >= 32) return H.toast("Choose up to 32 filters. Remove one to add another.");
+    else selected.add(key);
+    changeFocus();
+  } }));
+  const limit = Math.max(8, selected.size);
+  const focusTools = h("section", { class: "h-focus-tools", "aria-label": "Story focus", hidden: !choices.length },
+    h("div", { class: "h-row" }, h("span", { class: "h-label" }, "Focus"), buttons.slice(0, limit), onlyBtn, clearBtn),
+    focusCount,
+    choices.length > limit ? h("details", {}, h("summary", {}, `More filters (${choices.length - limit})`), h("div", { class: "h-row" }, buttons.slice(limit))) : null);
+
+  function changeFocus() {
+    if (!selected.size) only = false;
+    draw();
+    H.send({ type: "focus-save", scope: "front", choices: [...selected], only }).catch(() => H.toast("Focus changed for this page only."));
+  }
+
+  function updateFocus(items) {
+    const counts = new Map();
+    for (const item of items) for (const key of item.keys) counts.set(key, (counts.get(key) || 0) + 1);
+    buttons.forEach((btn, i) => {
+      const key = choices[i];
+      btn.textContent = `${label(key)} ${counts.get(key) || 0}`;
+      btn.setAttribute("aria-pressed", String(selected.has(key)));
+    });
+    onlyBtn.disabled = clearBtn.disabled = !selected.size;
+    onlyBtn.setAttribute("aria-pressed", String(only));
+    focusCount.textContent = selected.size ? `${items.filter(matches).length} of ${items.length} match any of ${selected.size} selected` : "Highlight any selected tag or story type in the open buckets.";
+  }
+
   // ---- one story ----
-  function storyCard({ s, v }) {
+  function storyCard(item) {
+    const { s, v } = item;
     const why = h("div", { hidden: true }, H.whyPanel(v, data.scoring));
     // The score line itself opens the reasons: the number is never shown without a way to its why.
     const whyBtn = h("button", { class: "h-why-btn", type: "button", "aria-expanded": "false", title: "Why this score" });
@@ -105,13 +165,13 @@
       h("span", { class: "h-note" }, why.hidden ? (more > 0 ? `why, and ${more} more signal${more > 1 ? "s" : ""}` : "why") : "hide"));
     whyBtn.addEventListener("click", () => { whyBtn.lastChild.textContent = why.hidden ? (more > 0 ? `why, and ${more} more signal${more > 1 ? "s" : ""}` : "why") : "hide"; });
     // In Hamsa's order the section already names the bucket, so the badge shows only in HN's order.
-    return h("article", { class: `h-card${v.bucket === "toss" ? " h-dim" : ""}${v.bucket === "stretch" ? " h-stretch-card" : ""}`, id: `hamsa-s-${s.id}` },
+    return h("article", { class: `h-card${matches(item) ? " h-focus-match" : ""}${v.bucket === "toss" ? " h-dim" : ""}${v.bucket === "stretch" ? " h-stretch-card" : ""}`, id: `hamsa-s-${s.id}` },
       h("div", { class: "h-story" },
         h("div", { class: "h-rank", title: "Rank on Hacker News" }, s.rank ? String(s.rank) : ""),
         h("div", { class: "h-sbody" },
           h("div", { class: "h-shead" }, titleA, order === "hn" ? H.badge(v.bucket) : null),
           h("div", { class: "h-meta" },
-            vote,
+            matchFlag(item), vote,
             s.domain ? h("a", { href: `from?site=${encodeURIComponent(s.domain)}` }, s.domain) : null,
             s.points ? h("span", {}, `${s.points} points`) : null,
             s.by ? h("span", {}, "by ", h("a", { href: `user?id=${encodeURIComponent(s.by)}` }, s.by)) : null,
@@ -152,10 +212,10 @@
       full.hidden = !full.hidden; open.setAttribute("aria-expanded", String(!full.hidden)); open.textContent = full.hidden ? "Details" : "Hide";
     });
     const entry = { kind: "story", id: s.id, title: s.title, url: s.url, domain: s.domain, tags: v.tags, score: v.score, bucket: v.bucket, page: "front" };
-    return h("div", { class: "h-trow", id: `hamsa-s-${s.id}` },
+    return h("div", { class: `h-trow${matches(it) ? " h-focus-match" : ""}`, id: `hamsa-s-${s.id}` },
       h("div", { class: "h-trow-line" },
         H.bar(v.bucket, v.score, data.scoring?.keepAt),
-        H.track(h("a", { class: "h-ttitle", href: s.url }, s.title), entry, ui),
+        matchFlag(it), H.track(h("a", { class: "h-ttitle", href: s.url }, s.title), entry, ui),
         h("span", { class: "h-note" }, [s.domain, s.points ? `${s.points} points` : null].filter(Boolean).join(" · ")),
         s.kind === "job" ? null : H.track(h("a", { class: "h-note", href: `item?id=${s.id}` }, `${s.comments || 0} comments`), { ...entry, kind: "thread", url: `https://news.ycombinator.com/item?id=${s.id}` }, ui),
         open),
@@ -170,7 +230,9 @@
     // Duplicate submissions show inside the card that leads them.
     let items = [...byId.values()].filter(({ v }) => !v.dupOf);
     if (order === "hamsa") items.sort((a, b) => RANK[a.v.bucket] - RANK[b.v.bucket] || b.v.score - a.v.score || (b.v.gravity || 0) - (a.v.gravity || 0) || a.s.rank - b.s.rank);
-    const visible = items.filter(({ v }) => show[v.bucket]);
+    const enabled = items.filter(({ v }) => show[v.bucket]);
+    updateFocus(enabled);
+    const visible = only ? enabled.filter(matches) : enabled;
     // In Hamsa's order the page is in sections, Discover first: what you would not have found yourself.
     const SECTION = {
       stretch: ["Discover", "What you would not have known: new to you, and worth a look by HN's own signals."],
@@ -187,7 +249,7 @@
         out.push(...grouped(part));
       }
     } else out.push(...visible.map(storyCard));
-    list.replaceChildren(...(out.length ? out : [h("div", { class: "h-note" }, "Nothing in the buckets you chose. Switch on Maybe or Toss above.")]));
+    list.replaceChildren(...(out.length ? out : [h("div", { class: "h-note" }, only ? "No matches in the open buckets. Clear Focus or enable more buckets." : "Nothing in the buckets you chose. Switch on Maybe or Toss above.")]));
     H.pvSweep();
     const LABEL = { keep: "Keep", stretch: "Discover", maybe: "Maybe", toss: "Toss" };
     chips.replaceChildren(...["stretch", "keep", "maybe", "toss"].map((b) => {
@@ -244,7 +306,7 @@
 
   status.replaceWith(
     h("p", { class: "h-lede" }, `${data.stories.length} stories from ${pagesRead} page${pagesRead > 1 ? "s" : ""} scored on this computer${data.verdicts.some((x) => x.dupOf) ? `, ${data.verdicts.filter((x) => x.dupOf).length} duplicate submissions merged` : ""}. No AI call was made for this view.`),
-    banners, chips, list);
+    banners, chips, focusTools, list);
   draw();
   H.send({ type: "health-page", kind: "front", ms: performance.now() - T0, bgMs: data.bgMs || 0 }).catch(() => {});
   H.watch(ui, (s) => { ui.linkTarget = s.linkTarget; if (s.layer === false) location.reload(); });
