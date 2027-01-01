@@ -8,6 +8,7 @@ All notable changes to Hamsa. Versions follow the signed builds: the committed m
 - **The sift**: once per tab, the top of Hacker News shows as it came; what does not matter dissolves and what does rises into place (about 1.5 seconds). Every later change (dismiss, like, buckets, Focus, order) moves instead of jumping.
 - **Toasts** open like a drop. Not for me and Dislike now offer Undo for 7 seconds; the timer waits while you point at the toast.
 - **Update toast**: after Firefox installs a new version, the first Hacker News page says so once, with a link to the changes.
+- **New look**: relevance strips run violet, lotus, coral, marigold, leaf, showing only as much as the score has earned. Dark mode builds depth from lighter surfaces instead of outlines. Titles in Literata, everything else in Inter (both already bundled; a font you chose yourself is kept), on a larger scale. Rounder cards, panels and controls.
 - On a narrow window, stories now come before the side panels.
 - All movement is in `content/motion.js` (no library). With reduced motion set in your system, every change is instant. No new permissions or requests. Scores are unchanged.
 

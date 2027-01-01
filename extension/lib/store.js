@@ -40,7 +40,7 @@ export const DEFAULT_SETTINGS = {
   threadView: "survivors", // survivors | tree
   threadSort: "best",      // best | relevance | thread
   collapseTossed: false,   // tree view: hide the folds of tossed and removed comments entirely
-  titleFont: "system",     // system | inter | literata | source-serif | atkinson | plex-mono
+  titleFont: "literata",     // system | inter | literata | source-serif | atkinson | plex-mono
   textSize: "m",           // s | m | l | xl
   width: "normal",         // narrow | normal | wide | full
   justify: false,
@@ -51,7 +51,7 @@ export const DEFAULT_SETTINGS = {
   previewImages: true,     // show the image a page declares in its preview
   quoteColours: "bright",  // colours for quotes and names in threads
   skin: true,              // theme the plain HN pages Hamsa does not redraw (profiles, replies, Original view)
-  font: "system",          // body font: system | inter | literata | source-serif | atkinson | plex-mono
+  font: "inter",          // body font: system | inter | literata | source-serif | atkinson | plex-mono
   budgetTokens: 30000,
   maxOutputTokens: 1500,
   fx: 95,                  // INR per USD

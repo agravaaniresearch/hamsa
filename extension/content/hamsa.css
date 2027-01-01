@@ -9,31 +9,32 @@ html.hamsa-on body { margin: 0; background: var(--h-bg); color: var(--h-text); }
 html.hamsa-on body > center { display: block; }
 
 html.hamsa-on, html.hamsa-pending, html.hamsa-skin {
-  /* Kshira (milk): jade-white paper, pond-green ink, lotus for what you would not have found yourself. */
-  --h-bg: #f3f5ef; --h-surface: #e8ece4; --h-surface-2: #dce2d7; --h-card: #fbfcf9;
-  --h-text: #1d2620; --h-muted: #5e6a62; --h-border: #d3dacf; --h-field: #a9b4aa;
-  --h-accent: #a8326a; --h-accent-text: #fff6fa; --h-head: #1d2620; --h-head-text: #eef2ec; --h-head-dim: #b9c4bc; --h-head-line: #a8326a;
-  --h-keep: #36692c; --h-keep-bg: #ddebd5; --h-maybe: #7a5807; --h-maybe-bg: #f1e6c2;
-  --h-stretch: #a8326a; --h-stretch-bg: #f6dfea; --h-toss: #5a645e; --h-toss-bg: #e4e8e1;
-  --h-danger: #a3261f; --h-danger-bg: #f7e1dd; --h-shadow: 0 1px 2px rgba(29, 38, 32, .06);
-  /* The relevance strip: silt (water) through turmeric to lotus leaf. */
-  --h-heat: linear-gradient(90deg, #a9b4aa 0%, #c9a43c 38%, #6f9a3a 62%, #2f6a2a 100%);
+  /* Lotus by day: milk-white cards on a faint petal ground. */
+  --h-bg: #f8f3f6; --h-surface: #f0e7ed; --h-surface-2: #e4d8e0; --h-card: #ffffff;
+  --h-text: #261a24; --h-muted: #6a5965; --h-border: #e6dae2; --h-field: #b29fac;
+  --h-accent: #b0266b; --h-accent-text: #fff6fa; --h-head: #2b1a28; --h-head-text: #fbf3f8; --h-head-dim: #d0bccb; --h-head-line: transparent;
+  --h-keep: #27692f; --h-keep-bg: #d9f0d8; --h-maybe: #7c5200; --h-maybe-bg: #ffeabc;
+  --h-stretch: #b0266b; --h-stretch-bg: #fbdcea; --h-toss: #665762; --h-toss-bg: #ece3e9;
+  --h-danger: #a3261f; --h-danger-bg: #fbe0dc; --h-shadow: 0 1px 2px rgba(60, 20, 50, .05), 0 10px 26px -14px rgba(60, 20, 50, .28); --h-glow: rgba(240, 80, 156, .10);
+  /* The relevance strip runs the whole spectrum but blue: violet, lotus, coral, marigold, leaf. */
+  --h-heat: linear-gradient(90deg, #9a4fe0 0%, #e83e8c 28%, #ff6b4a 50%, #ffb21f 72%, #3fa845 100%);
   --h-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --h-mono: "Hamsa Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --h-ui: "Hamsa Inter", var(--h-sans);
   --h-font: var(--h-sans); --h-title: var(--h-font);
-  --h-size: 14.5px; --h-width: 1180px; --h-gap: 12px; --h-pad: 14px;
+  --h-size: 15.5px; --h-width: 1180px; --h-gap: 12px; --h-pad: 14px;
   color-scheme: light;
 }
 /* Dark: Hamsa works out light or dark itself (theme setting plus your system), then picks one of three styles.
-   The default is Pond: the lotus pond at night. */
+   The default is the lotus pond at night: depth comes from lighter surfaces, not from outlines. */
 html[data-hamsa-mode="dark"] {
-  --h-bg: #111714; --h-surface: #1a221d; --h-surface-2: #243029; --h-card: #161d19;
-  --h-text: #e3eae2; --h-muted: #9daaa1; --h-border: #2c3830; --h-field: #4e5c53;
-  --h-accent: #f28db9; --h-accent-text: #111714; --h-head: #0b100d; --h-head-text: #e3eae2; --h-head-dim: #a3b0a7; --h-head-line: #7a3557;
-  --h-keep: #9fcf87; --h-keep-bg: #1e3020; --h-maybe: #e5c06c; --h-maybe-bg: #322a16;
-  --h-stretch: #f28db9; --h-stretch-bg: #3a1e2c; --h-toss: #98a49c; --h-toss-bg: #1e2621;
-  --h-danger: #f0a39b; --h-danger-bg: #3a211e; --h-shadow: none;
-  --h-heat: linear-gradient(90deg, #4e5c53 0%, #b8913a 38%, #7fb35a 62%, #a6dc8a 100%);
+  --h-bg: #120f15; --h-surface: #1c1721; --h-surface-2: #352c3e; --h-card: #261f2d;
+  --h-text: #f5eff6; --h-muted: #b9acbe; --h-border: #3a3044; --h-field: #66576f;
+  --h-accent: #ff8fc0; --h-accent-text: #2a0a1a; --h-head: #211a28; --h-head-text: #f5eff6; --h-head-dim: #c0b2c5; --h-head-line: transparent;
+  --h-keep: #8fe3a0; --h-keep-bg: #1d3a29; --h-maybe: #ffc861; --h-maybe-bg: #3f2f13;
+  --h-stretch: #ff8fc0; --h-stretch-bg: #4a2140; --h-toss: #b9acbe; --h-toss-bg: #2a2331;
+  --h-danger: #ffa79c; --h-danger-bg: #4a221f; --h-shadow: none; --h-glow: rgba(255, 100, 175, .13);
+  --h-heat: linear-gradient(90deg, #b06bff 0%, #ff5aa5 28%, #ff7d5c 50%, #ffc53d 72%, #6fe07a 100%);
   color-scheme: dark;
 }
 html[data-hamsa-mode="dark"][data-hamsa-dark="neutral"] {
@@ -61,16 +62,16 @@ html[data-hamsa-title-font="atkinson"] { --h-title: "Hamsa Atkinson", var(--h-sa
 html[data-hamsa-title-font="source-sans"] { --h-title: "Hamsa Source Sans", var(--h-sans); }
 html[data-hamsa-title-font="plex-sans"] { --h-title: "Hamsa Plex Sans", var(--h-sans); }
 html[data-hamsa-title-font="plex-mono"] { --h-title: var(--h-mono); }
-html[data-hamsa-size="s"] { --h-size: 13px; }
-html[data-hamsa-size="l"] { --h-size: 16px; }
-html[data-hamsa-size="xl"] { --h-size: 17.5px; }
+html[data-hamsa-size="s"] { --h-size: 14px; }
+html[data-hamsa-size="l"] { --h-size: 17px; }
+html[data-hamsa-size="xl"] { --h-size: 18.5px; }
 html[data-hamsa-width="narrow"] { --h-width: 880px; }
 html[data-hamsa-width="wide"] { --h-width: 1480px; }
 html[data-hamsa-width="full"] { --h-width: min(2600px, 96vw); }
 html[data-hamsa-density="compact"] { --h-gap: 7px; --h-pad: 10px; }
 html[data-hamsa-justify="on"] .h-cbody, html[data-hamsa-justify="on"] .h-toptext, html.hamsa-skin[data-hamsa-justify="on"] .commtext { text-align: justify; hyphens: auto; }
 
-#hamsa-root { font: var(--h-size)/1.55 var(--h-sans); color: var(--h-text); background: var(--h-bg); min-height: 100vh; text-align: left; }
+#hamsa-root { font: var(--h-size)/1.55 var(--h-ui); color: var(--h-text); background: var(--h-bg); min-height: 100vh; text-align: left; }
 #hamsa-root *, #hamsa-root *::before, #hamsa-root *::after { box-sizing: border-box; }
 #hamsa-root a { color: inherit; }
 #hamsa-root button { font: inherit; color: inherit; cursor: pointer; }
@@ -128,7 +129,7 @@ html[data-hamsa-justify="on"] .h-cbody, html[data-hamsa-justify="on"] .h-toptext
 .h-chip.maybe { border-color: var(--h-maybe); background: var(--h-maybe-bg); color: var(--h-maybe); }
 .h-chip.stretch { border-color: var(--h-stretch); background: var(--h-stretch-bg); color: var(--h-stretch); }
 .h-chip.toss, .h-chip.removed { border-color: var(--h-field); background: var(--h-toss-bg); color: var(--h-toss); }
-.h-badge { flex: none; font: 600 12px var(--h-sans); font-variant-numeric: tabular-nums; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.h-badge { flex: none; font: 600 12px var(--h-ui); font-variant-numeric: tabular-nums; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
 .h-badge.keep { background: var(--h-keep-bg); color: var(--h-keep); }
 .h-badge.maybe { background: var(--h-maybe-bg); color: var(--h-maybe); }
 .h-badge.stretch { background: var(--h-stretch-bg); color: var(--h-stretch); }
@@ -155,13 +156,12 @@ button.h-tag { cursor: pointer; }
 .h-bar.keep > i { background: var(--h-keep); }
 .h-bar.maybe > i { background: var(--h-maybe); }
 .h-bar.stretch > i { background: var(--h-stretch); }
-/* Heat strip: the colour says where the score sits on the whole 0 to 1 scale, the tick marks the keep line. */
-.h-bar.heat { position: relative; background: var(--h-heat); height: 7px; }
-.h-bar.heat > i { display: none; }
-.h-bar.heat::after { content: ""; position: absolute; inset: 0 0 0 calc(var(--s, 0) * 100%); background: var(--h-surface-2); }
-.h-bar.heat::before { content: ""; position: absolute; z-index: 1; top: -2px; bottom: -2px; left: calc(var(--k, .55) * 100%); width: 2px; border-radius: 1px; background: var(--h-text); opacity: .55; }
-.h-bar.heat.stretch { box-shadow: 0 0 0 1.5px var(--h-stretch); }
-.h-num { font: 600 14px var(--h-mono); min-width: 34px; }
+/* The strip shows as much of the spectrum as the score has earned, so colour and length say the same
+   thing; the notch marks the keep line. */
+.h-bar.heat { position: relative; height: 12px; border-radius: 6px; background: var(--h-surface-2); }
+.h-bar.heat > i { border-radius: 6px; background: var(--h-heat) 0 0 / calc(100% / var(--s, 1)) 100% no-repeat; }
+.h-bar.heat::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: calc(var(--k, .55) * 100%); width: 2px; background: var(--h-card); box-shadow: 0 0 0 .5px var(--h-field); }
+.h-num { font: 600 15px var(--h-ui); font-variant-numeric: tabular-nums; min-width: 34px; }
 .h-why { border: 1px solid var(--h-border); background: var(--h-surface); border-radius: 9px; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; }
 .h-why .h-kv span:last-child { font-family: var(--h-mono); }
 .h-why .neg { color: var(--h-danger); }
@@ -449,3 +449,51 @@ html[data-hamsa-mode="dark"] {
   @keyframes h-gone-in { from { opacity: 0; transform: translateX(-26px); } }
 }
 @media (prefers-reduced-motion: reduce) { .h-toast-line { animation: none; } }
+
+/* 0.9 look: rounder blocks, surfaces instead of outlines, and a real type scale. */
+#hamsa-root { background: radial-gradient(900px 420px at 50% -80px, var(--h-glow), transparent) no-repeat var(--h-bg); -webkit-font-smoothing: antialiased; }
+#hamsa-root .h-h1 { font-size: calc(var(--h-size) * 2.3); font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+#hamsa-root .h-stitle { font-size: calc(var(--h-size) * 1.3); line-height: 1.28; letter-spacing: -.008em; text-wrap: pretty; }
+#hamsa-root .h-story-head .h-stitle { font-size: calc(var(--h-size) * 1.75); line-height: 1.18; letter-spacing: -.015em; text-wrap: balance; }
+#hamsa-root .h-maybe-card .h-stitle { font-size: calc(var(--h-size) * 1.13); font-weight: 400; }
+.h-ttitle, .h-sift { font-family: var(--h-title); font-size: calc(var(--h-size) * 1.06); line-height: 1.35; }
+.h-section strong { font-size: calc(var(--h-size) * 1.4); font-weight: 600; letter-spacing: -.012em; }
+.h-section { font-size: 14px; }
+.h-topic-head strong { font-size: calc(var(--h-size) * 1.12); font-weight: 600; }
+.h-kv, .h-gone a { font-size: 14px; }
+.h-meta { font-size: 13.5px; column-gap: 10px; }
+#hamsa-root .h-acts { gap: 0; margin-left: auto; }
+.h-front-list .h-meta > .h-grow { display: none; }
+.h-note, .h-tag, .h-flag, .h-label { font-size: 13px; }
+.h-rank, .h-kv b, .h-big, .h-pill, .h-tok { font-family: var(--h-ui); font-variant-numeric: tabular-nums; }
+.h-big { font-size: 30px; font-weight: 600; letter-spacing: -.02em; }
+.h-sbody { gap: 7px; }
+
+.h-top { width: min(var(--h-width) - 24px, 100% - 24px); margin: 0 auto; padding: 6px 12px 6px 18px; border: 0; border-radius: 0 0 28px 28px; box-shadow: 0 12px 30px -16px rgba(0, 0, 0, .55); }
+.h-nav a, .h-icon { border-radius: 999px; }
+.h-side { top: 80px; }
+.h-card, .h-panel, .h-focus-tools, .h-strand, .h-dstrip, .h-banner { border-radius: 24px; }
+.h-card { --h-pad: 18px; border-color: transparent; }
+html[data-hamsa-density="compact"] .h-card { --h-pad: 12px; }
+.h-front-list > .h-card:not(.h-maybe-card, .h-dim), .h-front-list > .h-card.h-stretch-card { box-shadow: var(--h-shadow); }
+.h-front-list .h-stretch-card { border-color: transparent; background: linear-gradient(100deg, color-mix(in srgb, var(--h-stretch-bg) 75%, var(--h-card)), var(--h-card) 62%); }
+.h-topic, .h-topic.new { border: 0; border-radius: 30px; padding: 14px; }
+.h-topic .h-card { border-radius: 20px; }
+.h-topic-head { padding: 2px 8px 6px; }
+.h-trow { border: 0; border-radius: 16px; padding: 8px 12px; }
+.h-trow:hover { background: var(--h-surface-2); }
+.h-why-btn .h-bar { width: 140px; }
+.h-trow-line .h-bar { width: 64px; }
+.h-panel { border: 0; padding: 18px 20px; }
+.h-focus-tools { padding: 14px 16px; }
+.h-c .h-card, .h-pv, .h-why, .h-fold, .h-dpick { border-radius: 18px; }
+.h-btn, .h-select, .h-seg, .h-ibtn, .h-tag, .h-flag, .h-why-btn { border-radius: 999px; }
+.h-tag, .h-flag, .h-flag.plain { border-color: transparent; background: var(--h-surface-2); padding: 3px 11px; }
+.h-flag.stretch { background: var(--h-stretch); color: var(--h-card); }
+#hamsa-root .h-chip:not(.sub, .strand) { border-color: transparent; }
+.h-chip.sub, .h-focus-tools .h-chip[aria-pressed="false"] { border-color: transparent; }
+html[data-hamsa-mode="dark"] .h-focus-tools .h-chip[aria-pressed="true"] { background: var(--h-accent); color: var(--h-accent-text) !important; }
+.h-section.keep strong::before, .h-section.maybe strong::before { content: ""; display: inline-block; width: .6em; height: .6em; margin-right: .5em; border-radius: 50%; background: var(--h-keep); }
+.h-section.maybe strong::before { background: var(--h-maybe); }
+.h-toast { border-radius: 26px; min-height: 52px; }
+@media (max-width: 560px) { .h-top { position: static; } .h-story { gap: 8px; } .h-rank { width: 20px; } .h-wrap { padding-inline: 12px; } }

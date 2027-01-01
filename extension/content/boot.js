@@ -35,14 +35,14 @@
     set("data-hamsa-theme", theme === "auto" ? null : theme);
     set("data-hamsa-mode", mode);
     set("data-hamsa-dark", s.darkStyle || "warm");
-    set("data-hamsa-font", s.font || "system");
-    set("data-hamsa-title-font", s.titleFont || "system");
+    set("data-hamsa-font", s.font || "inter");
+    set("data-hamsa-title-font", s.titleFont || "literata");
     set("data-hamsa-size", s.textSize || "m");
     set("data-hamsa-width", s.width || "normal");
     set("data-hamsa-justify", s.justify ? "on" : "off");
     set("data-hamsa-density", s.density || "comfortable");
     root.classList.toggle("hamsa-skin", s.skin !== false);
-    if ([s.font, s.titleFont].some((f) => f && f !== "system")) fonts();
+    if (layerPage) fonts(); // declared always; Firefox loads a file only when its family is used
   }
   globalThis.HamsaTheme = { apply, current: () => last };
 

@@ -50,7 +50,7 @@
   // The toast is a drop that opens into a pill, and closes back into one.
   function drop(el, opening) {
     if (calm()) return Promise.resolve();
-    const shut = "inset(0 calc(50% - 23px) round 23px)", open = "inset(0 0 round 23px)";
+    const shut = "inset(0 calc(50% - 26px) round 26px)", open = "inset(0 0 round 26px)";
     const frames = [{ transform: "translateY(90px)", clipPath: shut }, { transform: "none", clipPath: shut, offset: 0.45 }, { transform: "none", clipPath: open }];
     return el.animate(opening ? frames : frames.reverse().map(({ offset, ...f }, i) => (i === 1 ? { ...f, offset: 0.5 } : f)), { duration: opening ? 640 : 420, easing: opening ? "cubic-bezier(.2, .8, .3, 1)" : "ease-in", fill: "forwards" }).finished.catch(() => {});
   }
