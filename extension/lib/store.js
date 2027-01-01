@@ -45,6 +45,7 @@ export const DEFAULT_SETTINGS = {
   width: "normal",         // narrow | normal | wide | full
   justify: false,
   density: "comfortable",  // comfortable | compact
+  palette: "lotus",        // lotus | banyan | marigold
   darkStyle: "warm",       // warm | neutral | black
   syncFirefox: false,      // keep settings, likes and blocklist in step through Firefox Sync
   previews: true,          // link preview cards (needs the optional all-sites permission)
@@ -130,8 +131,9 @@ export async function todayUsage() {
   return usageDaily[today()] || { runs: 0, input: 0, output: 0, usd: 0 };
 }
 
-export function applyTheme(theme, font) {
+export function applyTheme(theme, font, palette) {
   const root = document.documentElement;
+  if (palette) { root.setAttribute("data-palette", palette); try { localStorage.setItem("hamsa-palette", palette); } catch { /* storage unavailable */ } }
   if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme); else root.removeAttribute("data-theme");
   root.setAttribute("data-font", font || "system");
   try { localStorage.setItem("hamsa-theme", theme === "light" || theme === "dark" ? theme : "auto"); } catch { /* storage unavailable */ }

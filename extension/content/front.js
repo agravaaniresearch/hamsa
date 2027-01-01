@@ -148,7 +148,12 @@
     const vote = s.voteHref && /auth=/.test(s.voteHref) ? h("button", { class: `h-vote${s.voted ? " on" : ""}`, type: "button", title: "Upvote on HN", "aria-label": "Upvote on HN" }, H.icon("up", 14)) : null;
     vote?.addEventListener("click", async () => {
       if (vote.classList.contains("on")) return;
-      try { await fetch(new URL(s.voteHref, location.href).href, { credentials: "include" }); vote.classList.add("on"); H.dropMore?.(); H.toast("Upvoted on HN"); } catch { H.toast("The vote did not go through."); }
+      try { await fetch(new URL(s.voteHref, location.href).href, { credentials: "include" }); vote.classList.add("on"); s.voted = true; H.dropMore?.(); } catch { return H.toast("The vote did not go through."); }
+      // The score stays put: an upvote is one sighting on the trail, not a verdict.
+      const r = await H.send({ type: "upvoted", item: { id: s.id, kind: "story", title: s.title, domain: s.domain, url: s.url, threadId: s.id, points: s.points, author: s.by } }).catch(() => ({}));
+      const t = r.topic;
+      H.toast("Upvoted on HN", { ms: 4200, note: !t ? "Noticed. Nothing moves until a topic gathers a few upvotes." : t.next ? `${t.label}: ${Math.floor(t.evidence)} of ${t.next} towards ${t.nextName}` : `${t.label} now reaches Keep by itself` });
+      if (r.trail) { data.trail = r.trail; draw(); }
     });
     const thumbs = H.thumbs({ id: s.id, kind: "story", title: s.title, domain: s.domain, url: s.url, threadId: s.id, points: s.points, author: s.by, tags: v.tags }, v, (next) => {
       const sc = data.scoring;
@@ -313,10 +318,22 @@
     banners.replaceChildren(...b);
   }
 
+  // What your upvotes are teaching Hamsa, and how far along each topic is.
+  function trailPanel() {
+    if (!data.trail) return null;
+    return h("section", { class: "h-panel h-trail" }, h("div", { class: "h-label" }, "Learning from your upvotes"),
+      data.trail.map((t) => h("div", { class: "h-trail-row" },
+        h("strong", {}, t.label), h("span", { class: "h-note" }, t.next ? `${Math.floor(t.evidence)} of ${t.next}` : "holding"),
+        h("button", { type: "button", title: "Forget this topic", "aria-label": `Forget ${t.label}`, onclick: () => H.send({ type: "trail-forget", key: t.key }).then(() => { data.trail = data.trail.filter((x) => x !== t); draw(); H.toast(`Forgot ${t.label}`, { note: "New upvotes on it start from nothing." }); }).catch((e) => H.toast(e.message)) }, H.icon("hide", 12)),
+        h("span", { class: "h-steps", role: "img", "aria-label": `Step ${t.step} of 4, ${t.name}` }, [1, 2, 3, 4].map((n) => h("i", { class: n <= t.step ? "on" : null }))),
+        h("span", { class: "h-note" }, t.name))),
+      h("div", { class: "h-note" }, data.trail.length ? "Each topic climbs as you keep upvoting it, and fades if you stop." : "Upvote stories as usual. A topic starts to count at 3 upvotes and reaches Keep by itself at about 15."));
+  }
+
   function drawSide(counts, faded) {
     const src = (data.sources || []).filter((x) => x.id !== "graph");
     const tagsInUse = (data.sources || []).find((x) => x.id === "graph");
-    side.replaceChildren(...[faded,
+    side.replaceChildren(...[faded, trailPanel(),
       h("section", { class: "h-panel" }, h("div", { class: "h-label" }, "AI usage on this page"), h("div", { class: "h-big" }, "0 tokens"),
         h("div", { class: "h-note" }, `The cheap layer scored all ${data.stories.length} stories on this computer. The model is called only when you press Summarise on a thread.`),
         h("div", { class: "h-sep" }), h("div", { class: "h-kv" }, h("span", {}, "Your keys today"), h("b", {}, H.usageText(data.usage).replace("Today: ", "")))),

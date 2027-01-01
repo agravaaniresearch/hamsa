@@ -1,62 +1,18 @@
+/* The palettes of content/hamsa.css, for Hamsa's own pages. light-dark() follows color-scheme: your
+   system's, or the one forced with data-theme on <html>. */
 :root {
   color-scheme: light dark;
-  --bg: #f3f5ef;
-  --surface: #e8ece4;
-  --surface-2: #dce2d7;
-  --text: #1d2620;
-  --muted: #5e6a62;
-  --border: #d3dacf;
-  --field: #a9b4aa;
-  --accent: #a8326a;
-  --accent-text: #fff6fa;
-  --code-bg: #e4e9e0;
-  --ok: #36692c;
-  --warn: #87620b;
-  --danger: #a3261f;
-  --danger-bg: #f7e1dd;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bg: light-dark(#f8f3f6, #120f15); --surface: light-dark(#f0e7ed, #1c1721); --surface-2: light-dark(#e4d8e0, #352c3e); --card: light-dark(#ffffff, #261f2d); --text: light-dark(#261a24, #f5eff6); --muted: light-dark(#6a5965, #b9acbe); --border: light-dark(#e6dae2, #3a3044); --field: light-dark(#b29fac, #66576f); --accent: light-dark(#b0266b, #ff8fc0); --accent-text: light-dark(#fff6fa, #2a0a1a); --head: light-dark(#2b1a28, #211a28);
+  --code-bg: var(--surface-2);
+  --ok: light-dark(#27692f, #8fe3a0); --warn: light-dark(#7c5200, #ffc861);
+  --danger: light-dark(#a3261f, #ffa79c); --danger-bg: light-dark(#fbe0dc, #4a221f);
+  --font: "Hamsa Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
-
-/* Theme: Auto follows the system; Light and Dark are forced with data-theme on <html>. */
-:root[data-theme="light"] {
-  color-scheme: light;
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-    --bg: #111714;
-    --surface: #1a221d;
-    --surface-2: #243029;
-    --text: #e3eae2;
-    --muted: #9daaa1;
-    --border: #2c3830;
-    --field: #4e5c53;
-    --accent: #f28db9;
-    --accent-text: #111714;
-    --code-bg: #0b100d;
-    --ok: #9fcf87;
-    --warn: #e5c06c;
-    --danger: #f0a39b;
-    --danger-bg: #3a211e;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #111714;
-    --surface: #1a221d;
-    --surface-2: #243029;
-    --text: #e3eae2;
-    --muted: #9daaa1;
-    --border: #2c3830;
-    --field: #4e5c53;
-    --accent: #f28db9;
-    --accent-text: #111714;
-    --code-bg: #0b100d;
-    --ok: #9fcf87;
-    --warn: #e5c06c;
-    --danger: #f0a39b;
-    --danger-bg: #3a211e;
-  }
-}
+:root[data-palette="banyan"] { --bg: light-dark(#f3f6ee, #0c120e); --surface: light-dark(#e5ecdc, #141d17); --surface-2: light-dark(#d5dfca, #2a3a2f); --card: light-dark(#ffffff, #1c2820); --text: light-dark(#1a2418, #eef5ec); --muted: light-dark(#56644f, #a9b9ab); --border: light-dark(#d6dfcc, #2e3e33); --field: light-dark(#9dac93, #566a5b); --accent: light-dark(#1f6b3c, #a5e887); --accent-text: light-dark(#f4fff3, #0d210c); --head: light-dark(#16301f, #18231c); }
+:root[data-palette="marigold"] { --bg: light-dark(#fff8ec, #140e0a); --surface: light-dark(#fbecd2, #201711); --surface-2: light-dark(#f1dcb8, #3d2e22); --card: light-dark(#ffffff, #2a1f17); --text: light-dark(#2b1c0e, #fbf1e6); --muted: light-dark(#705a41, #c4b09c); --border: light-dark(#efdfc4, #413226); --field: light-dark(#bfa67f, #705a48); --accent: light-dark(#b03a0c, #ffb340); --accent-text: light-dark(#fff8f0, #2b1700); --head: light-dark(#3a1f10, #271c15); }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * {
   box-sizing: border-box;

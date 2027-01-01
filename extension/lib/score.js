@@ -9,9 +9,10 @@
 // total = sum of reason points
 // score = 1 - exp(-2 * total / ceiling)        (ceiling is provisional: tune it on real threads)
 import { tokenize, words } from "./tokenize.js";
+import { onTrail, trailReason } from "./trail.js";
 
 export const SCORE_SCHEMA = "hamsa.score/1";
-export const RULES_VERSION = "0.8";
+export const RULES_VERSION = "0.9";
 
 export const SCORING_DEFAULTS = {
   ceiling: 0.9,          // a total of this much reaches about 0.86
@@ -60,7 +61,7 @@ const log2 = (x) => Math.log(x) / Math.LN2;
 
 // ---- stories (front page) ----
 // stories: parsed front-page rows. graph: TagGraph or null. profile: see profile.js. compiledBlocks: blocklist.compile().
-export function scoreStories(stories, { graph = null, profile = null, blocks = null, scoring = SCORING_DEFAULTS, dismissed = [], opened = null, prefs = null, karma = null, topics = [] } = {}) {
+export function scoreStories(stories, { graph = null, profile = null, blocks = null, scoring = SCORING_DEFAULTS, dismissed = [], opened = null, prefs = null, karma = null, topics = [], trail = null } = {}) {
   const s = { ...SCORING_DEFAULTS, ...scoring };
   const ready = !!(graph && graph.size) || !!(profile && (Object.keys(profile.domains || {}).length || (profile.fav || []).length));
   const titles = graph && graph.size ? graph.scoreTitles(stories.map((x) => x.title)) : stories.map(() => ({ contribs: [], muted: [] }));
@@ -100,6 +101,9 @@ export function scoreStories(stories, { graph = null, profile = null, blocks = n
       const lt = titles[i].contribs.filter((c) => !c.via).map((c) => prefs.likeTags[c.tag] || 0).reduce((a, x) => Math.max(a, x), 0);
       if (lt) reasons.push({ kind: "like", label: "Its tags are ones you liked", points: r2(0.05 * Math.min(1, log2(1 + lt) / 3)) });
     }
+    // Topics your HN upvotes keep returning to, learnt in steps. Only the best one counts.
+    const tr = trail ? trailReason(onTrail(trail, st.title, titles[i].contribs.filter((c) => !c.via).map((c) => c.tag))) : null;
+    if (tr) reasons.push(tr);
     if (karma && st.by && karma[st.by] >= 5000) reasons.push({ kind: "karma", label: `Submitted by a high-karma user (${karma[st.by] >= 1000 ? `${Math.round(karma[st.by] / 1000)}k` : karma[st.by]})`, points: 0.03 });
     const r = finish(reasons, s);
     const matches = r.reasons.filter((x) => x.kind === "tag").length;
@@ -165,6 +169,7 @@ export function scoreStories(stories, { graph = null, profile = null, blocks = n
   if (ready) {
     const vocab = new Set(graph ? graph.vocabulary() : []);
     for (const f of [...(profile?.fav || []), ...(opened?.titles || []), ...(prefs?.likeTitles || [])]) for (const t of f.terms || []) vocab.add(t);
+    for (const t of trail?.values() || []) if (t.step && t.key.startsWith("word:")) vocab.add(t.key.slice(5));
     pickDiscover(stories, out, { vocab, domains: { ...(profile?.domains || {}), ...(opened?.domains || {}) }, karma, unmatchedCluster }, s);
   }
   return out;

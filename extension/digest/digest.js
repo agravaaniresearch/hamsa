@@ -135,7 +135,7 @@ async function load(force) {
 }
 
 const state = await getState();
-applyTheme(state.settings.theme, state.settings.font);
+applyTheme(state.settings.theme, state.settings.font, state.settings.palette);
 themeButton($("btn-theme"), state.settings.theme, async (t) => { applyTheme(t, state.settings.font); await patchSettings({ theme: t }); });
 $("btn-settings").addEventListener("click", () => api.runtime.openOptionsPage());
 $("btn-rebuild").addEventListener("click", () => load(true));

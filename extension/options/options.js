@@ -67,7 +67,7 @@ function initReading() {
       h("span", { style: `font-family:${FAMILY[$("font").value]}` }, "Recall dropped on gene symbol aliases, so we added an alias table before ranking and the gap closed. This is the text font at your chosen size."));
     el.style.textAlign = $("justify").value === "on" ? "justify" : "left";
   };
-  for (const key of ["font", "titleFont", "textSize", "width", "justify", "density", "darkStyle", "skin", "linkTarget", "karma"]) {
+  for (const key of ["font", "titleFont", "textSize", "width", "justify", "density", "darkStyle", "palette", "skin", "linkTarget", "karma"]) {
     const el = $(key);
     el.value = BOOL.has(key) ? (s[key] === false || (key === "justify" && !s[key]) ? "off" : "on") : s[key];
     el.addEventListener("change", async () => {
@@ -607,7 +607,8 @@ async function renderErrors() {
 
 async function init() {
   state = await getState();
-  applyTheme(state.settings.theme, state.settings.font);
+  applyTheme(state.settings.theme, state.settings.font, state.settings.palette);
+  $("palette").addEventListener("change", (e) => applyTheme(state.settings.theme, state.settings.font, e.target.value));
   initAppearance();
   initReading();
   await initReadingLog();

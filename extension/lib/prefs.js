@@ -47,6 +47,8 @@ export function derivePrefs(prefs) {
     out.items[id] = x.v;
     out.counts[x.v]++;
     if (x.source === "hn") out.counts.hn++;
+    // An upvote on HN moves no score by itself: it goes to the trail (trail.js), which learns gradually.
+    if (x.source === "hn" && x.v === "like") { if (x.kind !== "comment") delete out.items[id]; continue; }
     if ((x.kind === "story" || x.kind === "link") && x.title) (x.v === "like" ? out.likeTitles : out.dislikeTitles).push({ id, title: x.title, terms: [...new Set(tokenize(x.title))] });
     if ((x.kind === "story" || x.kind === "link") && x.domain) { const m = x.v === "like" ? out.likeDomains : out.dislikeDomains; m[x.domain] = (m[x.domain] || 0) + 1; }
     if (x.v === "like") for (const t of x.tags || []) out.likeTags[t] = (out.likeTags[t] || 0) + 1;

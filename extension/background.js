@@ -14,6 +14,7 @@ import { fetchAllItems, saveBookmark } from "./lib/raindrop.js";
 import { parseFront, mergeFront, groupDuplicates } from "./lib/front.js";
 import { tokenize } from "./lib/tokenize.js";
 import { domainOf } from "./lib/profile.js";
+import { buildTrail, onTrail, trailList } from "./lib/trail.js";
 import { emptyPrefs, setPref, derivePrefs, reviewPref, dueLikes, likeScore, linkId } from "./lib/prefs.js";
 import { makeBackup, readBackup, mergeBackup, toSyncChunks } from "./lib/backup.js";
 import { scoreStories, RULES_VERSION, SCORING_DEFAULTS } from "./lib/score.js";
@@ -110,23 +111,44 @@ async function loadPrefs() {
   return prefs?.items ? prefs : emptyPrefs();
 }
 
+// Tags of yours that a title fires directly.
+const tagsFired = (graph, title) => (graph?.size ? graph.scoreTitles([title])[0].contribs.filter((c) => !c.via).map((c) => c.tag) : []);
+async function loadTrail(prefs, stories = []) {
+  const [impressions, { trailForgot = {} }] = await Promise.all([bigGet("impressions", {}), api.storage.local.get("trailForgot")]);
+  const seen = Object.values(impressions).map((x) => x.title || "");
+  return buildTrail(prefs, { shown: seen.length > stories.length ? seen : stories.map((s) => s.title), forgot: trailForgot });
+}
+// An upvote pressed on Hamsa's front page: remembered now, used from the next page you open.
+async function doUpvoted({ item }) {
+  const [graph, state] = [await loadGraph(), await getState()];
+  const prefs = setPref(await loadPrefs(), { ...item, tags: tagsFired(graph, item.title) }, "like", "hn");
+  await save({ prefs });
+  if (state.settings.learning === "off") return { ok: true };
+  const trail = await loadTrail(prefs);
+  return { ok: true, topic: onTrail(trail, item.title, tagsFired(graph, item.title)), trail: trailList(trail) };
+}
+
 async function scoreFront(state, stories) {
   const graph = await loadGraph();
   const opened = await bigGet("opened");
-  // Stories you upvoted on HN count as likes (never over your own thumbs).
+  // Stories you upvoted on HN are remembered for the trail (never over your own thumbs).
   let prefs = await loadPrefs();
   const voted = stories.filter((st) => st.voted && prefs.items[String(st.id)]?.v !== "like");
   if (voted.length) {
-    for (const st of voted) prefs = setPref(prefs, { id: st.id, kind: "story", title: st.title, domain: st.domain, url: st.url, threadId: st.id, points: st.points, author: st.by }, "like", "hn");
+    for (const st of voted) prefs = setPref(prefs, { id: st.id, kind: "story", title: st.title, domain: st.domain, url: st.url, threadId: st.id, points: st.points, author: st.by, tags: tagsFired(graph, st.title) }, "like", "hn");
     await save({ prefs });
   }
+  // Upvotes recorded before 0.9 carry no tags: work them out once.
+  const old = graph?.size ? Object.values(prefs.items).filter((x) => x.source === "hn" && x.v === "like" && x.kind === "story" && !x.tagged) : [];
+  if (old.length) { for (const x of old) { if (!x.tags?.length) x.tags = tagsFired(graph, x.title).slice(0, 6); x.tagged = true; } await save({ prefs }); }
+  const trail = state.settings.learning === "off" ? null : await loadTrail(prefs, stories);
   // Karma barely matters on the front page: only what is already cached is used, nothing is fetched.
   const karma = state.settings.karma === false ? null : await karmaFor([], 0);
   const memory = await bigGet("topics", []);
   const day = today();
   const v = scoreStories(stories, { topics: memory.map((m) => ({ ...m, firstSeenToday: (m.firstDay || day) === day && (m.days || 1) <= 1 })),
     graph, profile: state.profile, blocks: compileBlocklist(state.blocklist),
-    scoring: state.settings.scoring, dismissed: state.dismissed.map((d) => d.id), opened, prefs: derivePrefs(prefs), karma,
+    scoring: state.settings.scoring, dismissed: state.dismissed.map((d) => d.id), opened, prefs: derivePrefs(prefs), karma, trail,
   });
   // Duplicate submissions: the best-voted one leads, takes the best bucket and score of the group.
   const byId = new Map(v.map((x) => [x.id, x]));
@@ -140,7 +162,7 @@ async function scoreFront(state, stories) {
     for (const x of all.slice(1)) x.dupOf = lead.id;
   }
   rememberTopics(memory, v.topics || []).catch(() => {});
-  return { verdicts: v, topics: v.topics || [], ready: !!(graph?.size || state.profile) };
+  return { trail: trail ? trailList(trail) : null, verdicts: v, topics: v.topics || [], ready: !!(graph?.size || state.profile) };
 }
 
 // Topics seen on the front page, kept for 30 days, so a topic can be told apart as new today or returning.
@@ -223,13 +245,13 @@ async function doFront({ pages, path = "/" }) {
   // Only the real front page, read from page 1, may stand in for the digest's own reading
   // (not /newest, /ask, /show, a past day or a later page).
   if (/^\/(news)?(\?p=1)?$/.test(path)) lastFront = { stories: merged.stories, at: Date.now(), pages: pages.length };
-  const { verdicts, ready, topics } = await scoreFront(state, merged.stories);
+  const { verdicts, ready, topics, trail } = await scoreFront(state, merged.stories);
   if (state.settings.readingLog !== false) recordImpressions(merged.stories, verdicts).catch(() => {});
   const counts = { keep: 0, maybe: 0, stretch: 0, toss: 0 };
   for (const x of verdicts) counts[x.bucket]++;
   const graph = await loadGraph();
   return {
-    stories: merged.stories, verdicts, counts, ready, me: merged.me, topics,
+    stories: merged.stories, verdicts, counts, ready, me: merged.me, topics, trail,
     rules: RULES_VERSION, scoring: state.settings.scoring,
     sources: sourceStatus(state, graph),
     suggestions: suggestFromDismissals(state.dismissed, state.blocklist, { ownTags: graph ? graph.tagNames() : [] }),
@@ -485,8 +507,8 @@ async function doSync() {
     else {
       const fav = await hnList("favorites", state.settings.hnUser);
       const up = await hnList("upvoted", state.settings.hnUser).catch(() => []);
-      favourites = [...fav, ...up];
-      sources.hnfav = { items: favourites.length, favourites: fav.length, upvoted: up.length, at: Date.now() };
+      favourites = fav; // upvotes are learnt gradually, on the pages where you make them (trail.js)
+      sources.hnfav = { items: fav.length, favourites: fav.length, upvoted: up.length, at: Date.now() };
       if (!up.length) notes.push("Upvoted stories were not readable (log in to HN in this browser to include them).");
     }
   }
@@ -645,7 +667,7 @@ async function doUiState() {
   let model = null;
   try { const { p, m } = activeProvider(state); if (isUsable(p)) model = { provider: p.name, model: m, providerId: p.id }; } catch { /* none */ }
   const models = state.providers.filter(isUsable).flatMap((p) => (p.models || []).map((m) => ({ providerId: p.id, provider: p.name, model: m })));
-  const pick = ["theme", "font", "titleFont", "textSize", "width", "justify", "density", "darkStyle", "skin", "layer", "order", "scoring", "hnUser", "learning", "fx", "linkTarget", "threadView", "threadSort", "collapseTossed", "readingLog", "previews", "previewImages", "quoteColours"];
+  const pick = ["theme", "font", "titleFont", "textSize", "width", "justify", "density", "darkStyle", "palette", "skin", "layer", "order", "scoring", "hnUser", "learning", "fx", "linkTarget", "threadView", "threadSort", "collapseTossed", "readingLog", "previews", "previewImages", "quoteColours"];
   return { focus, updated, ...Object.fromEntries(pick.map((k) => [k, s[k]])), previewAllowed: await canPreview(), usage: await todayUsage(), model, models };
 }
 
@@ -684,6 +706,12 @@ const handlers = {
   "test-key": doTestKey,
   "ui-state": doUiState,
   "focus-save": saveFocus,
+  upvoted: doUpvoted,
+  "trail-forget": async ({ key }) => {
+    const { trailForgot = {} } = await api.storage.local.get("trailForgot");
+    await save({ trailForgot: { ...trailForgot, [String(key).slice(0, 200)]: Date.now() } });
+    return { ok: true };
+  },
   "version-seen": async () => { await save({ seenVersion: api.runtime.getManifest().version }); return { ok: true }; },
   "prefs-clear": async () => { await save({ prefs: emptyPrefs() }); return { ok: true }; },
   "backup-export": doBackupExport,

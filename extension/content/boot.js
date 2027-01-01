@@ -34,6 +34,7 @@
     const set = (k, v) => (v == null ? root.removeAttribute(k) : root.setAttribute(k, v));
     set("data-hamsa-theme", theme === "auto" ? null : theme);
     set("data-hamsa-mode", mode);
+    set("data-hamsa-palette", s.palette || "lotus");
     set("data-hamsa-dark", s.darkStyle || "warm");
     set("data-hamsa-font", s.font || "inter");
     set("data-hamsa-title-font", s.titleFont || "literata");

@@ -37,15 +37,19 @@ html[data-hamsa-mode="dark"] {
   --h-heat: linear-gradient(90deg, #b06bff 0%, #ff5aa5 28%, #ff7d5c 50%, #ffc53d 72%, #6fe07a 100%);
   color-scheme: dark;
 }
+/* Two more palettes (settings, Appearance). Keep and Maybe colours are shared, so a bucket always looks the same. */
+html[data-hamsa-palette="banyan"] { --h-bg: #f3f6ee; --h-surface: #e5ecdc; --h-surface-2: #d5dfca; --h-card: #ffffff; --h-text: #1a2418; --h-muted: #56644f; --h-border: #d6dfcc; --h-field: #9dac93; --h-accent: #1f6b3c; --h-accent-text: #f4fff3; --h-head: #16301f; --h-stretch: #9a3a12; --h-stretch-bg: #ffe0cc; --h-toss: #56644f; --h-toss-bg: #e2e9da; --h-glow: rgba(90,170,70,.13); }
+html[data-hamsa-palette="banyan"][data-hamsa-mode="dark"] { --h-bg: #0c120e; --h-surface: #141d17; --h-surface-2: #2a3a2f; --h-card: #1c2820; --h-text: #eef5ec; --h-muted: #a9b9ab; --h-border: #2e3e33; --h-field: #566a5b; --h-accent: #a5e887; --h-accent-text: #0d210c; --h-head: #18231c; --h-stretch: #ff9d6c; --h-stretch-bg: #47281a; --h-toss: #a9b9ab; --h-toss-bg: #1f2b23; --h-glow: rgba(120,220,120,.10); }
+html[data-hamsa-palette="marigold"] { --h-bg: #fff8ec; --h-surface: #fbecd2; --h-surface-2: #f1dcb8; --h-card: #ffffff; --h-text: #2b1c0e; --h-muted: #705a41; --h-border: #efdfc4; --h-field: #bfa67f; --h-accent: #b03a0c; --h-accent-text: #fff8f0; --h-head: #3a1f10; --h-stretch: #a8266c; --h-stretch-bg: #ffdcea; --h-toss: #705a41; --h-toss-bg: #f5e6cc; --h-glow: rgba(255,160,30,.17); }
+html[data-hamsa-palette="marigold"][data-hamsa-mode="dark"] { --h-bg: #140e0a; --h-surface: #201711; --h-surface-2: #3d2e22; --h-card: #2a1f17; --h-text: #fbf1e6; --h-muted: #c4b09c; --h-border: #413226; --h-field: #705a48; --h-accent: #ffb340; --h-accent-text: #2b1700; --h-head: #271c15; --h-stretch: #ff8fb4; --h-stretch-bg: #4d2232; --h-toss: #c4b09c; --h-toss-bg: #2c2119; --h-glow: rgba(255,150,40,.14); }
+/* Neutral and black keep the palette's accents and change only the ground, so they come last. */
 html[data-hamsa-mode="dark"][data-hamsa-dark="neutral"] {
-  --h-bg: #141517; --h-surface: #222327; --h-surface-2: #2b2d31; --h-card: #1b1c1f;
-  --h-text: #e6e6e3; --h-muted: #a3a49f; --h-border: #34363a; --h-field: #55575c; --h-head: #0e0f10; --h-head-line: #26282b;
-  --h-toss-bg: #232427;
+  --h-bg: #121214; --h-surface: #1b1c1f; --h-surface-2: #36383d; --h-card: #26272b;
+  --h-text: #f0f0ee; --h-muted: #b0b1ac; --h-border: #393b40; --h-field: #63656b; --h-head: #202125; --h-toss-bg: #2a2b2f; --h-glow: transparent;
 }
 html[data-hamsa-mode="dark"][data-hamsa-dark="black"] {
-  --h-bg: #000; --h-surface: #121212; --h-surface-2: #1c1c1c; --h-card: #0a0a0a;
-  --h-text: #e8e6e1; --h-muted: #9d9a92; --h-border: #262626; --h-field: #4a4a4a; --h-head: #000; --h-head-line: #222;
-  --h-toss-bg: #151515; --h-keep-bg: #142112; --h-maybe-bg: #241d0f; --h-stretch-bg: #241621;
+  --h-bg: #000; --h-surface: #101010; --h-surface-2: #2c2c2c; --h-card: #191919;
+  --h-text: #f0eeea; --h-muted: #adaaa3; --h-border: #2e2e2e; --h-field: #585858; --h-head: #141414; --h-toss-bg: #1d1d1d; --h-glow: transparent;
 }
 html[data-hamsa-font="inter"] { --h-font: "Hamsa Inter", var(--h-sans); }
 html[data-hamsa-font="literata"] { --h-font: "Hamsa Literata", Georgia, serif; }
@@ -497,3 +501,17 @@ html[data-hamsa-mode="dark"] .h-focus-tools .h-chip[aria-pressed="true"] { backg
 .h-section.maybe strong::before { background: var(--h-maybe); }
 .h-toast { border-radius: 26px; min-height: 52px; }
 @media (max-width: 560px) { .h-top { position: static; } .h-story { gap: 8px; } .h-rank { width: 20px; } .h-wrap { padding-inline: 12px; } }
+
+/* Learning from your upvotes: four drops per topic, filled along the relevance spectrum. */
+.h-trail { gap: 12px; }
+.h-trail-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 24px; gap: 4px 8px; align-items: center; }
+.h-trail-row strong { font-weight: 600; overflow-wrap: anywhere; }
+#hamsa-root .h-trail-row button { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: var(--h-muted); }
+#hamsa-root .h-trail-row button:hover { background: var(--h-surface-2); }
+.h-steps { display: flex; gap: 5px; }
+.h-steps i { flex: 1; height: 9px; border-radius: 5px; background: var(--h-surface-2); }
+.h-steps i.on { background: #b06bff; }
+.h-steps i.on:nth-child(2) { background: #ff5aa5; }
+.h-steps i.on:nth-child(3) { background: #ffb21f; }
+.h-steps i.on:nth-child(4) { background: #58c464; }
+.h-steps + .h-note { grid-column: 2 / -1; }

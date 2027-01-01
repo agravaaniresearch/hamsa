@@ -2,7 +2,7 @@
 
 Everything on this page runs on your computer with no model. A model is called only for a thread summary you ask for, or to draft blocklist rules from your own words.
 
-## The 0 to 1 score (`hamsa.score/1`, rules v0.8)
+## The 0 to 1 score (`hamsa.score/1`, rules v0.9)
 
 Every story and every comment carries four things, never the number alone:
 
@@ -82,7 +82,22 @@ A like overrides both; a block or a dislike is never replaced by a threshold rea
 | `dislike` | You disliked stories from this site (2 or more) | -0.1 |
 | `karma` | Submitted by a high-karma user (5000 or more) | 0.03 |
 
-A story you liked is kept and one you disliked is tossed, whatever the score. A story you upvoted on HN counts as a like.
+A story you liked is kept and one you disliked is tossed, whatever the score. A story you upvoted on HN is not forced anywhere: it feeds the trail.
+
+### The trail: learning from HN upvotes (`lib/trail.js`)
+
+An upvote changes no score by itself. Topics are your tags that fire on the upvoted title, and title words of four or more letters found in at least 2 upvotes and 3 times commoner in your upvotes than in the titles Hamsa has shown you.
+
+`evidence = sum of 2^(-age in days / 90)` over the upvotes on a topic, at most 2 a day. Upvoted comments count through their tags and their thread's title.
+
+| Evidence | Step | Points (`trail`) | Score if nothing else matches |
+|---|---|---|---|
+| 3 | 1 Exploring | 0.11 | 0.22, just Maybe |
+| 6 | 2 Growing | 0.20 | 0.36 |
+| 10 | 3 Settled | 0.28 | 0.46 |
+| 15 | 4 Keep | 0.36 | 0.55, just Keep |
+
+A story takes the points of its furthest-along topic only. At one upvote a day the steps arrive on days 3, 7, 11 and 16; at one a week, after about 3, 6, 13 and 28 weeks; at one a fortnight a topic settles at step 2. Blocks, dismissals, dislikes and thresholds still win. Nothing is stored but the upvotes and `trailForgot` (`{ topic: time }`: upvotes before that time no longer count for it). Switched off with learning.
 
 ### Comment signals (thread page)
 
