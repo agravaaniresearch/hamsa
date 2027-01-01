@@ -5,6 +5,7 @@
 (() => {
   if (globalThis.HamsaUI) return;
   const api = globalThis.browser ?? globalThis.chrome;
+  const REPO = "agravaaniresearch/hamsa";
   const SVGNS = "http://www.w3.org/2000/svg";
 
   function h(tag, attrs = {}, ...kids) {
@@ -134,6 +135,7 @@
 
   // Header bar with HN's own navigation, today's model usage, theme, settings and "Original".
   function header(ui, { active } = {}) {
+    greet(ui.updated);
     const here = location.pathname.replace(/^\//, "") || "news";
     const nav = [["news", "top"], ["newest", "new"], ["front", "past"], ["newcomments", "comments"], ["ask", "ask"], ["show", "show"], ["jobs", "jobs"], ["submit", "submit"]];
     const themeBtn = h("button", { class: "h-icon", type: "button" });
@@ -169,14 +171,43 @@
     if (el) el.textContent = usageText(u);
   }
 
-  let toastTimer = null;
-  function toast(text) {
-    let t = document.querySelector("#hamsa-root .h-toast");
-    if (!t) { t = h("div", { class: "h-toast", role: "status" }); document.getElementById("hamsa-root")?.append(t); }
-    t.textContent = text;
-    t.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+  // One toast at a time, in a live region that stays on the page so screen readers hear each one.
+  // action: { label, run } adds a button and a longer stay; the line along the bottom is the time left,
+  // and it waits while you point at the toast or focus it.
+  let closeToast = null;
+  function toast(text, { note, action, ms = action ? 7000 : 2600 } = {}) {
+    let dock = document.querySelector("#hamsa-root .h-dock");
+    if (!dock) { dock = h("div", { class: "h-dock", role: "status" }); document.getElementById("hamsa-root")?.append(dock); }
+    closeToast?.(true);
+    let left = ms, since = 0, timer = null, done = false;
+    const line = h("i", { class: "h-toast-line", style: `animation-duration:${ms}ms` });
+    const close = (now) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      if (closeToast === close) closeToast = null;
+      if (now === true || !globalThis.HamsaUI.drop) t.remove(); else globalThis.HamsaUI.drop(t, false).then(() => t.remove());
+    };
+    const t = h("div", { class: "h-toast" }, h("span", {}, text, note ? h("small", {}, note) : null),
+      action ? h("button", { type: "button", onclick: () => { close(); action.run(); } }, action.label) : null, action ? line : null);
+    const run = () => { if (done) return; clearTimeout(timer); since = Date.now(); t.classList.remove("held"); timer = setTimeout(close, left); };
+    const hold = () => { if (t.classList.contains("held")) return; clearTimeout(timer); left = Math.max(1200, left - (Date.now() - since)); t.classList.add("held"); };
+    for (const e of ["mouseenter", "focusin"]) t.addEventListener(e, hold);
+    for (const e of ["mouseleave", "focusout"]) t.addEventListener(e, run);
+    closeToast = close;
+    dock.replaceChildren(t);
+    globalThis.HamsaUI.drop?.(t, true);
+    run();
+  }
+
+  // Once after Firefox installs a new version of Hamsa, on the first Hacker News page you open.
+  function greet(updated, wait = 1400) {
+    if (!updated) return;
+    send({ type: "version-seen" }, 2).catch(() => {});
+    setTimeout(() => toast(`Hamsa updated to ${updated.to}`, {
+      note: updated.from ? `You had ${updated.from}. Your tags and choices are unchanged.` : "Your tags and choices are unchanged.", ms: 9000,
+      action: { label: "See what changed", run: () => openTab(`https://github.com/${REPO}/releases/tag/v${updated.to}`, true) },
+    }), wait);
   }
 
   // ---- score pieces ----
@@ -280,7 +311,7 @@
           await send({ type: "pref", item, value: next });
           state.pref = next;
           for (const x of btns) x.setAttribute("aria-pressed", String(x.dataset.val === next));
-          toast(next === "like" ? "Liked: more like this" : next === "dislike" ? "Disliked: less like this" : "Cleared");
+          toast(next === "like" ? "Liked: more like this" : next === "dislike" ? "Disliked: less like this" : "Cleared", next === "dislike" ? { action: { label: "Undo", run: () => b.click() } } : {});
           onChange?.(next);
         } catch (e) { toast(e.message); }
       });
@@ -362,7 +393,7 @@
       h("div", { class: "h-pv-act" }, thumbs(item, state))].filter(Boolean));
   }
 
-  globalThis.HamsaUI = { api, h, fill, pvSweep, icon, send, fail, logError, track, openTab, thumbs, previewSlot, linkId, pv, applyTheme, release, mount, showOriginal, header, setUsage, toast, badge, bar, whyPanel, fetchMore, watch, usageText, fmtNum, sleep, BUCKET_LABEL };
+  globalThis.HamsaUI = { api, h, fill, pvSweep, icon, send, fail, logError, track, openTab, thumbs, previewSlot, linkId, pv, applyTheme, release, mount, showOriginal, header, setUsage, toast, greet, badge, bar, whyPanel, fetchMore, watch, usageText, fmtNum, sleep, BUCKET_LABEL };
 })();
 
 // A vote changes what later front pages show: drop the cached pages.

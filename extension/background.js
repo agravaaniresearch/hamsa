@@ -634,15 +634,19 @@ async function saveFocus({ scope, choices, only }) {
 }
 
 async function doUiState() {
-  const { frontFocus, threadFocus } = await api.storage.local.get(["frontFocus", "threadFocus"]);
+  const { frontFocus, threadFocus, seenVersion, settings } = await api.storage.local.get(["frontFocus", "threadFocus", "seenVersion", "settings"]);
   const focus = { front: frontFocus, thread: threadFocus };
+  // The update toast: this build differs from the one last announced. A first install is not an update.
+  const version = api.runtime.getManifest().version;
+  const updated = seenVersion !== version && (seenVersion || settings) ? { from: seenVersion || null, to: version } : null;
+  if (!seenVersion && !updated) await save({ seenVersion: version });
   const state = await getState();
   const s = state.settings;
   let model = null;
   try { const { p, m } = activeProvider(state); if (isUsable(p)) model = { provider: p.name, model: m, providerId: p.id }; } catch { /* none */ }
   const models = state.providers.filter(isUsable).flatMap((p) => (p.models || []).map((m) => ({ providerId: p.id, provider: p.name, model: m })));
   const pick = ["theme", "font", "titleFont", "textSize", "width", "justify", "density", "darkStyle", "skin", "layer", "order", "scoring", "hnUser", "learning", "fx", "linkTarget", "threadView", "threadSort", "collapseTossed", "readingLog", "previews", "previewImages", "quoteColours"];
-  return { focus, ...Object.fromEntries(pick.map((k) => [k, s[k]])), previewAllowed: await canPreview(), usage: await todayUsage(), model, models };
+  return { focus, updated, ...Object.fromEntries(pick.map((k) => [k, s[k]])), previewAllowed: await canPreview(), usage: await todayUsage(), model, models };
 }
 
 // ---- HN login ----
@@ -680,6 +684,7 @@ const handlers = {
   "test-key": doTestKey,
   "ui-state": doUiState,
   "focus-save": saveFocus,
+  "version-seen": async () => { await save({ seenVersion: api.runtime.getManifest().version }); return { ok: true }; },
   "prefs-clear": async () => { await save({ prefs: emptyPrefs() }); return { ok: true }; },
   "backup-export": doBackupExport,
   "backup-import": doBackupImport,

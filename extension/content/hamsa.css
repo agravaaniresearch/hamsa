@@ -232,8 +232,17 @@ button.h-tag { cursor: pointer; }
 /* floating pill on plain HN */
 #hamsa-back { position: fixed; z-index: 2147483000; right: 16px; bottom: 16px; padding: 9px 14px; border-radius: 999px; border: 0; background: #a8326a; color: #fff6fa; font: 600 13px system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); cursor: pointer; }
 
-/* toast */
-.h-toast { position: fixed; z-index: 30; left: 50%; bottom: 22px; transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); padding: 10px 16px; border-radius: 12px; background: var(--h-head); color: var(--h-head-text); font-size: 13.5px; box-shadow: 0 10px 28px rgba(0, 0, 0, .3); }
+/* toast: a drop that opens into a pill (motion.js) */
+.h-dock { position: fixed; z-index: 30; left: 0; right: 0; bottom: 22px; display: flex; justify-content: center; pointer-events: none; padding: 0 16px; }
+.h-toast { position: relative; overflow: hidden; pointer-events: auto; display: flex; align-items: center; gap: 16px; min-height: 46px; max-width: min(600px, 100%); padding: 9px 22px; border-radius: 23px; background: var(--h-head); color: var(--h-head-text); font-size: 14px; font-weight: 600; }
+html[data-hamsa-mode="dark"] .h-toast { background: var(--h-surface-2); }
+.h-toast small { display: block; font-size: 12.5px; font-weight: 400; color: var(--h-head-dim); }
+#hamsa-root .h-toast button { flex: none; min-height: 32px; margin-right: -12px; padding: 0 14px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, .14); color: inherit; font-size: 13px; font-weight: 600; }
+#hamsa-root .h-toast button:hover { background: rgba(255, 255, 255, .24); }
+.h-toast-line { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--h-stretch-bg); opacity: .6; transform-origin: left; animation: h-drain linear forwards; }
+html[data-hamsa-mode="dark"] .h-toast-line { background: var(--h-stretch); }
+.h-toast.held .h-toast-line { animation-play-state: paused; }
+@keyframes h-drain { to { transform: scaleX(0); } }
 
 /* 0.3: collapsing, survivors view, duplicates */
 .h-cwrap { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .22s ease, opacity .22s ease; }
@@ -406,3 +415,37 @@ html[data-hamsa-mode="dark"] {
   border-color: var(--h-keep);
   opacity: 1;
 }
+
+/* 0.9 fluid front page. Discover and Keep stand up as cards, Maybe lies flat on the page, and what is
+   tossed fades away beside the list (under it on a narrow window). Movement is in motion.js. */
+.h-front-list { position: relative; }
+.h-front-list > .h-section { margin-top: 22px; }
+.h-front-list > .h-section:first-child { margin-top: 6px; }
+.h-front-list > .h-card:not(.h-maybe-card, .h-dim) { box-shadow: 0 1px 2px rgba(29, 38, 32, .05), 0 8px 22px -12px rgba(29, 38, 32, .22); }
+.h-front-list > .h-card.h-stretch-card { box-shadow: inset 4px 0 0 var(--h-stretch), 0 8px 22px -12px rgba(29, 38, 32, .22); }
+.h-card.h-maybe-card:not(.h-focus-match) { background: transparent; border-color: transparent; box-shadow: none; }
+.h-card.h-maybe-card:not(.h-focus-match):is(:hover, :focus-within) { background: var(--h-card); border-color: var(--h-border); }
+.h-card.h-maybe-card { padding-block: 7px; }
+.h-maybe-card .h-stitle { font-size: calc(var(--h-size) * 1.08); font-weight: 500; }
+#hamsa-root .h-ghost { position: absolute; margin: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.h-sift { display: flex; gap: 14px; padding: 5px 16px; font: 500 calc(var(--h-size) * 1.08)/1.4 var(--h-title); }
+.h-sift .h-rank { padding-top: 2px; }
+.h-fading { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 4px 2px 10px; }
+.h-fading.below { display: none; margin-top: 26px; }
+.h-gone { display: flex; align-items: center; gap: 6px; opacity: var(--f); }
+.h-gone:is(:hover, :focus-within) { opacity: 1; }
+.h-gone a { flex: 1; min-width: 0; padding: 5px 0; font-size: 13.5px; line-height: 1.35; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-gone:is(:hover, :focus-within) a { white-space: normal; }
+#hamsa-root .h-gone button { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 15px; background: none; color: var(--h-muted); }
+#hamsa-root .h-gone button:hover { background: var(--h-surface-2); color: var(--h-keep); }
+.h-fading > .h-btn { align-self: flex-start; margin-left: -14px; }
+@media (max-width: 900px) { .h-wrap:has(.h-front-list) .h-side { order: 0; } .h-fading.beside { display: none; } .h-fading.below { display: flex; } }
+@media (prefers-reduced-motion: no-preference) {
+  .h-gone { transition: opacity .35s; }
+  .h-sift.going { animation: h-dissolve .5s .38s forwards ease-out; }
+  @keyframes h-dissolve { to { opacity: 0; filter: blur(7px); transform: translateX(40px); } }
+  .h-gone.new { animation: h-gone-in .7s .18s backwards cubic-bezier(.22, 1, .36, 1); }
+  .h-card { transition: background-color .25s, border-color .25s; }
+  @keyframes h-gone-in { from { opacity: 0; transform: translateX(-26px); } }
+}
+@media (prefers-reduced-motion: reduce) { .h-toast-line { animation: none; } }

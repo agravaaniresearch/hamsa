@@ -2,7 +2,16 @@
 
 All notable changes to Hamsa. Versions follow the signed builds: the committed manifest carries major.minor.patch, and CI builds add the run number as the patch.
 
-## 0.8.0 (unreleased)
+## 0.9.0 (unreleased)
+
+- **Fluid front page**. Discover and Keep stand up as cards, Maybe lies flat on the page, and tossed stories fade away in their own panel, the last one let go on top, each line fainter than the one above. Any line can be brought back.
+- **The sift**: once per tab, the top of Hacker News shows as it came; what does not matter dissolves and what does rises into place (about 1.5 seconds). Every later change (dismiss, like, buckets, Focus, order) moves instead of jumping.
+- **Toasts** open like a drop. Not for me and Dislike now offer Undo for 7 seconds; the timer waits while you point at the toast.
+- **Update toast**: after Firefox installs a new version, the first Hacker News page says so once, with a link to the changes.
+- On a narrow window, stories now come before the side panels.
+- All movement is in `content/motion.js` (no library). With reduced motion set in your system, every change is instant. No new permissions or requests. Scores are unchanged.
+
+## 0.8.0 (2027-01-01)
 
 - Focus highlights stories by bookmark tag or story type and comments by five reading interests. Optional Matches only mode retains conversation context. Choices stay on this device.
 - Comment scoring compares live siblings. Position contributes up to 0.06 raw points. Discover considers all depths and shows each contribution. Summary budgeting allows for parent snippets.

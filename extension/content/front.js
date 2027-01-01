@@ -102,6 +102,40 @@
     focusCount.textContent = selected.size ? `${items.filter(matches).length} of ${items.length} match any of ${selected.size} selected` : "Highlight any selected tag or story type in the open buckets.";
   }
 
+  // ---- letting go, and bringing back ----
+  const byScore = (v) => { const sc = data.scoring; return !data.ready ? "maybe" : v.score >= sc.keepAt ? "keep" : v.score >= sc.maybeAt ? "maybe" : "toss"; };
+  let gone = 0; // counts up, so the story let go last leads Fading away
+  async function setDismissed(item, on) {
+    const { s, v } = item;
+    const r = await H.send({ type: "dismiss", story: { id: s.id, title: s.title, domain: s.domain }, undo: !on }).catch((e) => ({ error: e.message }));
+    if (r.error) return H.toast(r.error);
+    v.dismissed = on;
+    if (on) { v._was = v.bucket; v._gone = ++gone; v.bucket = "toss"; v.reasons.unshift({ kind: "note", label: "You marked this not for you", points: 0 }); }
+    else { v.bucket = v._was || byScore(v); v._gone = 0; v.reasons = v.reasons.filter((x) => x.label !== "You marked this not for you"); }
+    data.suggestions = r.suggestions || [];
+    if (on) H.toast("Let go", { action: { label: "Undo", run: () => setDismissed(item, false) } }); else H.toast("Brought back");
+    draw();
+  }
+  // A story Hamsa tossed itself comes back for this page only: nothing is taught by rescuing it.
+  function bringBack(item) {
+    if (item.v.dismissed) return setDismissed(item, false);
+    item.v.bucket = "maybe";
+    draw();
+    H.toast("Brought back to Maybe, on this page only");
+  }
+  // What was let go or tossed: plain lines beside the list, each fainter than the one above.
+  const FADE = 7;
+  function fading(part, cls) {
+    if (!part.length) return null;
+    const rows = part.slice().sort((a, b) => (b.v._gone || 0) - (a.v._gone || 0) || b.v.score - a.v.score).slice(0, FADE);
+    return h("section", { class: `h-fading ${cls}`, "aria-label": "Fading away", "data-k": "fading" },
+      h("div", { class: "h-label" }, `Fading away · ${part.length}`),
+      rows.map((it, i) => h("div", { class: `h-gone${it.v._gone && it.v._gone === gone ? " new" : ""}`, style: `--f:${(0.85 - (i * 0.62) / (FADE - 1)).toFixed(2)}` },
+        H.track(h("a", { href: it.s.url, rel: it.s.external ? "noopener noreferrer" : null }, it.s.title), { kind: "story", id: it.s.id, title: it.s.title, url: it.s.url, domain: it.s.domain, tags: it.v.tags, score: it.v.score, bucket: it.v.bucket, page: "front" }, ui),
+        h("button", { type: "button", title: "Bring back", "aria-label": `Bring back: ${it.s.title}`, onclick: () => bringBack(it) }, H.icon("up", 14)))),
+      h("button", { class: "h-btn ghost", type: "button", onclick: () => { show.toss = true; draw(); } }, part.length > FADE ? `Show all ${part.length}, with reasons` : "Show with reasons"));
+  }
+
   // ---- one story ----
   function storyCard(item) {
     const { s, v } = item;
@@ -118,23 +152,13 @@
     });
     const thumbs = H.thumbs({ id: s.id, kind: "story", title: s.title, domain: s.domain, url: s.url, threadId: s.id, points: s.points, author: s.by, tags: v.tags }, v, (next) => {
       const sc = data.scoring;
-      if (next === "dislike") { v._was = v._was || v.bucket; v.bucket = "toss"; }
+      if (next === "dislike") { v._was = v._was || v.bucket; v._gone = ++gone; v.bucket = "toss"; }
       else if (next === "like") { v._was = v._was || v.bucket; v.bucket = v.bucket === "stretch" ? "stretch" : "keep"; }
       else v.bucket = v._was || (v.score >= sc.keepAt ? "keep" : v.score >= sc.maybeAt ? "maybe" : "toss");
       draw();
     });
     const dismiss = h("button", { class: "h-ibtn quiet", type: "button", title: v.dismissed ? "Restore this story" : "Not for me: move to toss", "aria-label": v.dismissed ? "Restore this story" : "Not for me" }, H.icon(v.dismissed ? "up" : "hide", 15));
-    dismiss.addEventListener("click", async () => {
-      const undo = v.dismissed;
-      const r = await H.send({ type: "dismiss", story: { id: s.id, title: s.title, domain: s.domain }, undo }).catch((e) => ({ error: e.message }));
-      if (r.error) return H.toast(r.error);
-      v.dismissed = !undo;
-      if (undo) { const sc = data.scoring; v.bucket = v._was || (!data.ready ? "maybe" : v.score >= sc.keepAt ? "keep" : v.score >= sc.maybeAt ? "maybe" : "toss"); v.reasons = v.reasons.filter((x) => x.label !== "You marked this not for you"); }
-      else { v._was = v.bucket; v.bucket = "toss"; v.reasons.unshift({ kind: "note", label: "You marked this not for you", points: 0 }); }
-      data.suggestions = r.suggestions || [];
-      H.toast(undo ? "Restored" : "Moved to toss. It stays logged and can be restored.");
-      draw();
-    });
+    dismiss.addEventListener("click", () => setDismissed(item, !v.dismissed));
     const entry = (kind) => ({ kind, id: s.id, title: s.title, url: kind === "thread" ? `https://news.ycombinator.com/item?id=${s.id}` : s.url, domain: s.domain, tags: v.tags, score: v.score, bucket: v.bucket, page: "front" });
     const threadUrl = `https://news.ycombinator.com/item?id=${s.id}`;
     const comments = s.kind === "job" ? null : H.track(h("a", { href: `item?id=${s.id}` }, s.comments ? `${s.comments} comments` : "discuss"), entry("thread"), ui);
@@ -165,7 +189,7 @@
       h("span", { class: "h-note" }, why.hidden ? (more > 0 ? `why, and ${more} more signal${more > 1 ? "s" : ""}` : "why") : "hide"));
     whyBtn.addEventListener("click", () => { whyBtn.lastChild.textContent = why.hidden ? (more > 0 ? `why, and ${more} more signal${more > 1 ? "s" : ""}` : "why") : "hide"; });
     // In Hamsa's order the section already names the bucket, so the badge shows only in HN's order.
-    return h("article", { class: `h-card${matches(item) ? " h-focus-match" : ""}${v.bucket === "toss" ? " h-dim" : ""}${v.bucket === "stretch" ? " h-stretch-card" : ""}`, id: `hamsa-s-${s.id}` },
+    return h("article", { class: `h-card${matches(item) ? " h-focus-match" : ""}${v.bucket === "toss" ? " h-dim" : ""}${v.bucket === "stretch" ? " h-stretch-card" : ""}${v.bucket === "maybe" ? " h-maybe-card" : ""}`, id: `hamsa-s-${s.id}`, "data-k": `s${s.id}` },
       h("div", { class: "h-story" },
         h("div", { class: "h-rank", title: "Rank on Hacker News" }, s.rank ? String(s.rank) : ""),
         h("div", { class: "h-sbody" },
@@ -196,7 +220,7 @@
       if (!mates.length) { out.push(storyCard(it)); continue; }
       for (const m of mates) seen.add(m.s.id);
       const status = t.status === "new" ? "new today" : `returning · day ${t.days}`;
-      out.push(h("div", { class: `h-topic${t.status === "new" ? " new" : ""}` },
+      out.push(h("div", { class: `h-topic${t.status === "new" ? " new" : ""}`, "data-k": `s${it.s.id}` },
         h("div", { class: "h-topic-head" }, h("span", { class: "h-label" }, "Topic"), h("strong", {}, t.label), h("span", { class: "h-note" }, `${mates.length + 1} stories · ${status}`)),
         storyCard(it),
         mates.map(topicRow)));
@@ -224,7 +248,10 @@
 
   // ---- list, chips and panels ----
   const RANK = { keep: 0, stretch: 1, maybe: 2, toss: 3 };
-  function draw() {
+  // Every redraw goes through here, so every change moves the same way.
+  const draw = () => (H.flow ? H.flow(list, render) : render());
+  let sifting = false;
+  function render() {
     const counts = { keep: 0, maybe: 0, stretch: 0, toss: 0 };
     for (const { v } of byId.values()) if (!v.dupOf) counts[v.bucket]++;
     // Duplicate submissions show inside the card that leads them.
@@ -245,10 +272,13 @@
       for (const b of ["stretch", "keep", "maybe", "toss"]) {
         const part = visible.filter(({ v }) => v.bucket === b);
         if (!part.length) continue;
-        out.push(h("div", { class: `h-section ${b}` }, b === "stretch" ? H.icon("compass", 18) : null, h("strong", {}, `${SECTION[b][0]} · ${part.length}`), h("span", {}, SECTION[b][1])));
+        out.push(h("div", { class: `h-section ${b}`, "data-k": `sec-${b}` }, b === "stretch" ? H.icon("compass", 18) : null, h("strong", {}, `${SECTION[b][0]} · ${part.length}`), h("span", {}, SECTION[b][1])));
         out.push(...grouped(part));
       }
     } else out.push(...visible.map(storyCard));
+    const faded = order === "hamsa" && !show.toss && !only ? items.filter(({ v }) => v.bucket === "toss") : [];
+    if (sifting) out.splice(0, out.length, ...siftRows(items));
+    else if (out.length && faded.length) out.push(fading(faded, "below"));
     list.replaceChildren(...(out.length ? out : [h("div", { class: "h-note" }, only ? "No matches in the open buckets. Clear Focus or enable more buckets." : "Nothing in the buckets you chose. Switch on Maybe or Toss above.")]));
     H.pvSweep();
     const LABEL = { keep: "Keep", stretch: "Discover", maybe: "Maybe", toss: "Toss" };
@@ -258,7 +288,7 @@
       return c;
     }), h("span", { class: "h-grow" }), pagesSel, orderBtn);
     orderBtn.textContent = order === "hamsa" ? "Order: Hamsa" : "Order: HN";
-    drawSide(counts);
+    drawSide(counts, fading(faded, "beside"));
     drawBanners();
   }
   const orderBtn = h("button", { class: "h-btn", type: "button", title: "Switch between Hamsa's ranking and HN's own order" });
@@ -283,10 +313,10 @@
     banners.replaceChildren(...b);
   }
 
-  function drawSide(counts) {
+  function drawSide(counts, faded) {
     const src = (data.sources || []).filter((x) => x.id !== "graph");
     const tagsInUse = (data.sources || []).find((x) => x.id === "graph");
-    side.replaceChildren(
+    side.replaceChildren(...[faded,
       h("section", { class: "h-panel" }, h("div", { class: "h-label" }, "AI usage on this page"), h("div", { class: "h-big" }, "0 tokens"),
         h("div", { class: "h-note" }, `The cheap layer scored all ${data.stories.length} stories on this computer. The model is called only when you press Summarise on a thread.`),
         h("div", { class: "h-sep" }), h("div", { class: "h-kv" }, h("span", {}, "Your keys today"), h("b", {}, H.usageText(data.usage).replace("Today: ", "")))),
@@ -301,13 +331,27 @@
         tagsInUse ? h("div", { class: "h-note" }, `${H.fmtNum(tagsInUse.n)} tags in use for scoring.`) : null,
         h("button", { class: "h-btn", style: "align-self:flex-start", onclick: () => H.send({ type: "open-settings" }) }, "Edit sources and blocklist")),
       h("section", { class: "h-panel" }, h("div", { class: "h-label" }, "More"),
-        h("button", { class: "h-btn", style: "align-self:flex-start", onclick: () => H.send({ type: "open-digest" }) }, "Open the daily digest")));
+        h("button", { class: "h-btn", style: "align-self:flex-start", onclick: () => H.send({ type: "open-digest" }) }, "Open the daily digest"))].filter(Boolean));
+  }
+
+  // The sift, once per tab: the top of Hacker News as it came, for a moment, then what does not matter
+  // dissolves and what does rises into place.
+  const siftRows = (items) => items.filter(({ s }) => s.rank).sort((a, b) => a.s.rank - b.s.rank).slice(0, 14).map(({ s, v }) =>
+    h("div", v.bucket === "toss" ? { class: "h-sift going" } : { class: "h-sift", "data-k": `s${s.id}` }, h("span", { class: "h-rank" }, String(s.rank)), h("span", {}, s.title)));
+  function firstDraw() {
+    let seen = true;
+    try { seen = !!sessionStorage.getItem("hamsa:sifted"); sessionStorage.setItem("hamsa:sifted", "1"); } catch { /* blocked: skip it */ }
+    if (seen || !H.flow || H.calm() || order !== "hamsa" || only || scrollY > 200) return render();
+    sifting = true;
+    render();
+    sifting = false;
+    setTimeout(draw, 900); // the lines marked "going" have dissolved by then (hamsa.css)
   }
 
   status.replaceWith(
     h("p", { class: "h-lede" }, `${data.stories.length} stories from ${pagesRead} page${pagesRead > 1 ? "s" : ""} scored on this computer${data.verdicts.some((x) => x.dupOf) ? `, ${data.verdicts.filter((x) => x.dupOf).length} duplicate submissions merged` : ""}. No AI call was made for this view.`),
     banners, chips, focusTools, list);
-  draw();
+  firstDraw();
   H.send({ type: "health-page", kind: "front", ms: performance.now() - T0, bgMs: data.bgMs || 0 }).catch(() => {});
   H.watch(ui, (s) => { ui.linkTarget = s.linkTarget; if (s.layer === false) location.reload(); });
 })().catch((e) => globalThis.HamsaUI?.fail(e?.message || String(e), "front"));

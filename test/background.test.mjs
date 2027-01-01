@@ -175,3 +175,12 @@ test("reading filters persist independently, validate choices and never train th
   assert.deepEqual((await call({ type: "ui-state" })).focus.front, { choices: [], only: false });
   assert.deepEqual(local.data().teach, before);
 });
+
+test("the update toast is offered once per new version, and never on a first install", async () => {
+  const local = globalThis.browser.storage.local;
+  await local.set({ settings: (await local.get("settings")).settings || {}, seenVersion: "0.5.1" });
+  const first = (await call({ type: "ui-state" })).updated;
+  assert.deepEqual({ ...first }, { from: "0.5.1", to: "0.6.0" });
+  await call({ type: "version-seen" });
+  assert.equal((await call({ type: "ui-state" })).updated, null);
+});

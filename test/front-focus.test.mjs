@@ -23,19 +23,21 @@ async function render(front) {
     .map((v) => ({ score: 0.5, bucket: "keep", reasons: [], ...v }));
   const saves = [];
   const noop = () => {};
+  const toasts = [];
   Object.assign(ctx.HamsaUI, {
     mount: () => document.querySelector("#root"), applyTheme: noop, header: () => document.createElement("header"),
-    fetchMore: async () => [], watch: noop, pvSweep: noop, thumbs: () => [], track: (link) => link,
+    fetchMore: async () => [], watch: noop, pvSweep: noop, toast: (text, more) => toasts.push({ text, ...more }), thumbs: () => [], track: (link) => link,
     fail: assert.fail, usageText: () => "", whyPanel: noop,
     send: async (m) => {
       if (m.type === "ui-state") return { layer: true, focus: { front } };
       if (m.type === "front") return { stories, verdicts, scoring: {}, ready: true };
       if (m.type === "focus-save") saves.push(m);
+      if (m.type === "dismiss") return { ok: true };
     },
   });
   await vm.runInContext(source("front.js"), ctx);
   const button = (name) => [...document.querySelectorAll("button")].find((el) => el.textContent === name);
-  return { document, button, saves };
+  return { document, button, saves, toasts };
 }
 
 test("front focus combines direct tags and HN kinds without changing the enabled buckets", async () => {
@@ -64,4 +66,21 @@ test("saved absent tags stay removable and a duplicate's tag matches its lead on
   button("#linux 1").click();
   assert.equal(document.querySelectorAll("article").length, 1);
   assert.ok(document.querySelector("#hamsa-s-2.h-focus-match"));
+});
+
+test("what is tossed fades away in its own panel and can be brought back", async () => {
+  const { document, toasts } = await render();
+  const panel = () => document.querySelector(".h-fading.beside");
+  assert.equal(panel().querySelectorAll(".h-gone").length, 1);
+  assert.equal(document.querySelector("#hamsa-s-5"), null);
+  panel().querySelector(".h-gone button").click();
+  assert.ok(document.querySelector("#hamsa-s-5.h-maybe-card"));
+  assert.equal(panel(), null);
+  document.querySelector('#hamsa-s-3 [aria-label="Not for me"]').click();
+  await new Promise((ok) => setTimeout(ok));
+  assert.equal(document.querySelector("#hamsa-s-3"), null);
+  assert.match(panel().querySelector(".h-gone.new").textContent, /Item 2/);
+  toasts.at(-1).action.run();
+  await new Promise((ok) => setTimeout(ok));
+  assert.ok(document.querySelector("#hamsa-s-3"));
 });
