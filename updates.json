@@ -3,9 +3,9 @@
     "hamsa@agravaani": {
       "updates": [
         {
-          "version": "0.8.0",
-          "update_link": "https://raw.githubusercontent.com/agravaaniresearch/hamsa/main/releases/hamsa-0.8.0.xpi",
-          "update_hash": "sha256:5e5b557bdb55a3d02138b95a5c2e7068fc7165b9604f3c7e0a6b39a682e4e0e4",
+          "version": "0.9.0",
+          "update_link": "https://raw.githubusercontent.com/agravaaniresearch/hamsa/main/releases/hamsa-0.9.0.xpi",
+          "update_hash": "sha256:af19cde950d20246ebd1f9bd777f6a63d30cfce53850662569435d1a91e5359f",
           "applications": {
             "gecko": {
               "strict_min_version": "140.0"
