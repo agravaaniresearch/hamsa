@@ -655,6 +655,7 @@ async function saveFocus({ scope, choices, only }) {
   return { ok: true };
 }
 
+let versionTold = null; // two tabs asking at the same moment: only one is first
 async function doUiState() {
   const { frontFocus, threadFocus, seenVersion, settings } = await api.storage.local.get(["frontFocus", "threadFocus", "seenVersion", "settings"]);
   const focus = { front: frontFocus, thread: threadFocus };
@@ -712,7 +713,14 @@ const handlers = {
     await save({ trailForgot: { ...trailForgot, [String(key).slice(0, 200)]: Date.now() } });
     return { ok: true };
   },
-  "version-seen": async () => { await save({ seenVersion: api.runtime.getManifest().version }); return { ok: true }; },
+  "version-seen": async () => {
+    const { version } = api.runtime.getManifest();
+    const told = versionTold === version;
+    versionTold = version; // before any wait, so a second tab asking now is not first
+    const first = !told && (await api.storage.local.get("seenVersion")).seenVersion !== version;
+    if (first) await save({ seenVersion: version });
+    return { ok: true, first };
+  },
   "prefs-clear": async () => { await save({ prefs: emptyPrefs() }); return { ok: true }; },
   "backup-export": doBackupExport,
   "backup-import": doBackupImport,

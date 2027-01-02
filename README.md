@@ -34,7 +34,15 @@ Hacker News is the test bed. The same engine is meant to run over journal feeds 
 - **Blocklist**: an open, shareable JSON file of topic groups, written by hand, drafted by a model from your words, or suggested from what you dismiss.
 - **Automatic HN login** (optional), **backup and sync** (file or Firefox Sync), **self-updating** signed builds.
 
-## Focus in 0.8 (unreleased)
+## What is new in 0.9
+
+- **A fluid front page**: Discover and Keep stand up as cards, what is tossed fades away beside them, and every change moves instead of jumping.
+- **Learning from your upvotes, step by step**: a topic starts to count at 3 upvotes and reaches Keep by itself at about 15, spread over at least 8 days. One upvote changes nothing. The rules are in [SCHEMA.md](SCHEMA.md).
+- **Reading aids**: what you scroll past fades, comments have optional bionic reading (`b`), and a reply opens its parents in place (`p`).
+- **Undo** when you let a story go, and a note when Hamsa has updated itself.
+- Three palettes, a new dark mode and new type, in settings under Look and feel.
+
+## Focus in 0.8
 
 On a listing, choose any combination of direct bookmark tags and story types (Ask HN, Show HN, Tell HN and Jobs when present). Counts reflect the buckets you have open. A merged story counts once. Select **Matches only** to hide the rest, or **Clear** to reset. Open Toss to look for missed stories.
 

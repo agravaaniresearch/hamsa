@@ -200,14 +200,20 @@
     run();
   }
 
-  // Once after Firefox installs a new version of Hamsa, on the first Hacker News page you open.
+  // Once after Firefox installs a new version of Hamsa, on the first Hacker News tab you look at. Firefox
+  // starts the new version in every open tab at once, so a tab in the background waits until you see it,
+  // and the background page lets only the first one speak.
   function greet(updated, wait = 1400) {
     if (!updated) return;
-    send({ type: "version-seen" }, 2).catch(() => {});
-    setTimeout(() => toast(`Hamsa updated to ${updated.to}`, {
+    const show = () => toast(`Hamsa updated to ${updated.to}`, {
       note: updated.from ? `You had ${updated.from}. Your tags and choices are unchanged.` : "Your tags and choices are unchanged.", ms: 9000,
       action: { label: "See what changed", run: () => openTab(`https://github.com/${REPO}/releases/tag/v${updated.to}`, true) },
-    }), wait);
+    });
+    const ask = () => setTimeout(() => {
+      if (document.visibilityState === "hidden") return document.addEventListener("visibilitychange", ask, { once: true });
+      send({ type: "version-seen" }, 2).then((r) => { if (r.first !== false) show(); }).catch(() => {});
+    }, wait);
+    ask();
   }
 
   // ---- score pieces ----

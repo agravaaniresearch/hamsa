@@ -181,6 +181,7 @@ test("the update toast is offered once per new version, and never on a first ins
   await local.set({ settings: (await local.get("settings")).settings || {}, seenVersion: "0.5.1" });
   const first = (await call({ type: "ui-state" })).updated;
   assert.deepEqual({ ...first }, { from: "0.5.1", to: "0.6.0" });
-  await call({ type: "version-seen" });
+  const both = await Promise.all([call({ type: "version-seen" }), call({ type: "version-seen" })]);
+  assert.equal(both.filter((x) => x.first).length, 1, "two open tabs: one toast");
   assert.equal((await call({ type: "ui-state" })).updated, null);
 });

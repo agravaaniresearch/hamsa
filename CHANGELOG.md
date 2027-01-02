@@ -2,12 +2,12 @@
 
 All notable changes to Hamsa. Versions follow the signed builds: the committed manifest carries major.minor.patch, and CI builds add the run number as the patch.
 
-## 0.9.0 (unreleased)
+## 0.9.0 (2027-01-02)
 
 - **Fluid front page**. Discover and Keep stand up as cards, Maybe lies flat on the page, and tossed stories fade away in their own panel, the last one let go on top, each line fainter than the one above. Any line can be brought back.
 - **The sift**: once per tab, the top of Hacker News shows as it came; what does not matter dissolves and what does rises into place (about 1.5 seconds). Every later change (dismiss, like, buckets, Focus, order) moves instead of jumping.
 - **Toasts** open like a drop. Not for me and Dislike now offer Undo for 7 seconds; the timer waits while you point at the toast.
-- **Update toast**: after Firefox installs a new version, the first Hacker News page says so once, with a link to the changes.
+- **Update toast**: after Firefox installs a new version, the first Hacker News tab you look at says so once, with a link to the changes.
 - **Learning from your upvotes, step by step**: an upvote on Hacker News no longer lifts a story or its lookalikes at once. Upvotes gather on topics, and a topic climbs four steps, reaching Keep by itself at about 15 upvotes spread over at least 8 days, and fading if you stop. A panel shows each topic's progress, with a button to forget it. Your own thumbs still act at once.
 - **Scrolled past**: a story or comment fades as it moves above the middle of the window, if it was on screen for 0.6 seconds, and stays faded for the tab, so you see where you had got to. Pointing at it brings it back. Can be switched off.
 - **Bionic reading** for comments (as in Pravaha): bolds the first part of each word, strength 1 to 5. Off by default; the button above the comments or `b` switches it. Code and links are left alone.
