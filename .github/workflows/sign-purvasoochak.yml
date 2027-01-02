@@ -1,0 +1,63 @@
+name: Sign Purvasoochak
+
+# Run by hand only. Signs the version on purvasoochak's main branch (Mozilla, unlisted) with the keys stored in this
+# repository, and leaves the signed file here as a pre-release. Purvasoochak's own "Publish signed release" collects it.
+# The keys reach only web-ext: no script from the other repository runs in the job that can see them.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sign-purvasoochak
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: agravaaniresearch/purvasoochak
+          ref: main
+          persist-credentials: false
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.js
+
+  sign:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: agravaaniresearch/purvasoochak
+          ref: ${{ needs.test.outputs.sha }} # exactly what was tested
+          path: purvasoochak
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Sign with Mozilla
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then echo "::error::The AMO_JWT_ISSUER and AMO_JWT_SECRET secrets are missing."; exit 1; fi
+          npx web-ext sign --source-dir purvasoochak/extension --artifacts-dir signed --channel unlisted --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" --timeout 900000
+      - name: Leave the signed file for Purvasoochak
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(jq -r .version purvasoochak/extension/manifest.json)
+          mv signed/*.xpi "purvasoochak-$V.xpi"
+          gh release create "purvasoochak-v$V" "purvasoochak-$V.xpi" --prerelease --latest=false --title "Purvasoochak $V (signed file for another repository)" --notes "Not a Hamsa release. Signed from agravaaniresearch/purvasoochak ${{ needs.test.outputs.sha }}."

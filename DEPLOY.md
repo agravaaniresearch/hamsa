@@ -54,3 +54,7 @@ Always: `storage` and `unlimitedStorage` (so Firefox never evicts the tag graph)
 | Algolia unreachable or rate-limited (HN history on) | no "Before this thread" panel; one error in Recent problems | Recent problems, Health (failed requests) |
 | Hamsa doing too much work | Health shows Watch or Slow with the cause | Settings, Health and activity |
 | Mozilla signing rejects a build | `scripts/release.mjs` stops with the validation messages; nothing is committed | terminal or Actions log |
+
+## Signing Purvasoochak
+
+The *Sign Purvasoochak* workflow signs `agravaaniresearch/purvasoochak` with this repository's Mozilla keys and leaves the file here as a pre-release, which that repository then publishes. It does not touch Hamsa's own releases or updates.
